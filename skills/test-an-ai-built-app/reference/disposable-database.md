@@ -32,10 +32,17 @@ one command that exists for your engine:
   (production or a trusted staging) database, the file committed to the
   repository from then on as the thing migrations should have been.
 - **Supabase:** once a local stack exists (see the Supabase variant below),
-  `supabase db pull` pulls the real schema down from the hosted project and
-  writes it as a migration file in the project's own `supabase/migrations/`
-  folder — this is the same command used to set the local stack up in the
-  first place, and it is also the answer to "there are no migrations."
+  `supabase db pull --remote` pulls the real schema down from the hosted
+  project and writes it as a migration file in the project's own
+  `supabase/migrations/` folder. **The `--remote` flag is not optional**:
+  confirmed directly against CLI `3.5.0` — bare `supabase db pull`, with no
+  flag, targets the *local* stack by default and diffs it against the
+  committed migrations, which is a different, also useful operation (it is
+  what proves the local stack and the migrations agree — see "Making the
+  first line actually visible" below for how this was walked) but does
+  nothing to answer "there are no migrations" if the local stack itself was
+  only ever seeded from those same (absent) migrations. `--remote` is the
+  one flag that actually reaches the hosted project.
 - **MySQL/MariaDB:** `mysqldump --no-data --routines
   --databases "$DB_NAME" > schema.sql` against the real database.
 - **A single-file database (SQLite):** the file itself, sitting next to the
@@ -394,31 +401,77 @@ that table's leftover rows are the next mystery failure.
   since the per-run temporary path can never equal `DATABASE_URL`'s own
   path. Name the file with the same prefix (`test_` by default) so the one
   guard that does apply has something to check.
-- **Supabase.** `unproven — walk before claiming` as a full lifecycle; the
-  shape is written here from the platform's own documented behaviour, not
-  from a dry run yet. A Supabase project's real engine is Postgres *plus*
-  the platform's own `auth`/`storage` schemas, row-level-security policies
-  and triggers — a bare local Postgres container does not reproduce that.
-  The platform's own local stack does, and it needs Docker:
+- **Supabase.** Walked 2026-12-03 against CLI `3.5.0`; the record is
+  `../../docs/dry-runs/2026-12-03-vite-react-supabase.md`. A Supabase
+  project's real engine is Postgres *plus* the platform's own
+  `auth`/`storage` schemas, row-level-security policies and triggers — a
+  bare local Postgres container does not reproduce that. The platform's own
+  local stack does, and it needs Docker:
 
   ```sh
   npx supabase@<pinned version> init    # once, committed to the repo
   npx supabase@<pinned version> start   # needs Docker; first run pulls
                                           # several platform images
-  npx supabase@<pinned version> db pull # pulls the real schema from the
-                                          # hosted project, as a migration
-                                          # file — this is also the command
-                                          # that answers "no migrations yet"
+  npx supabase@<pinned version> db pull --remote # pulls the real schema
+                                          # from the HOSTED project, as a
+                                          # migration file — the flag is
+                                          # not optional: a bare `db pull`
+                                          # with no flag targets the LOCAL
+                                          # stack by default and diffs it
+                                          # against the committed
+                                          # migrations instead, confirmed
+                                          # directly against this CLI
+                                          # version, and does nothing to
+                                          # answer "there are no
+                                          # migrations" on its own
   ```
 
-  Once the local stack is running, the same script above applies against
-  its own connection string (the local stack prints one on `start`), with
-  the same three guards — the local stack's host is `127.0.0.1`, so guard
-  1 passes without `TEST_DB_ALLOW_REMOTE`. **If Docker is not available on
-  the reader's machine**, say so plainly: a local copy of this stack is
-  required, name the install (Docker Desktop), and stop there — the suite
-  must never be pointed at the hosted project as a substitute, the same
-  rule as the hosted-database case below.
+  **The generic create/drop-a-named-database lifecycle above does not
+  carry over to Supabase, and this is not a minor variation — walked and
+  confirmed broken.** A database created inside the local stack's own
+  Postgres container by `create database some_name` has no `auth` schema
+  at all (`select auth.uid()` fails with `schema "auth" does not exist`):
+  the platform only installs `auth`/`storage`/the rest into the one
+  database it bootstrapped. Dropping and recreating a named database the
+  way the script above does for a plain Postgres app silently produces a
+  database no RLS policy and no `auth.uid()` call can run against.
+
+  **What actually works instead: one shared local database, a fresh real
+  user per test, never a fresh database per test.** Sign up a real user
+  through the platform's own Auth endpoint (the same route Step 6 uses for
+  login), scope every assertion to that user's own rows through RLS, and
+  delete the user afterward through the admin API
+  (`supabase.auth.admin.deleteUser`, using the `service_role` key — never
+  shipped to the browser). Two things this needs that a plain-Postgres
+  lifecycle does not:
+
+  - **`on delete cascade`** on every foreign key from an app table back to
+    `auth.users`. Without it, deleting the test user at cleanup either
+    fails outright on the constraint or (if the call's own error is not
+    checked) fails silently and leaves the user behind — confirmed by
+    counting rows directly: a `deleteUser` call whose returned `error`
+    field is never inspected left 6 orphaned test users and 7 leftover rows
+    across a short run of 4 test executions, with every test still
+    reporting green.
+  - **The three guards, re-shaped**: guard 1 (host must be disposable)
+    checks `TEST_SUPABASE_URL`'s host exactly as before; guard 2 (must not
+    be production) compares it against the app's own real Supabase URL;
+    guard 3 (name carries the suite's prefix) moves from the database's
+    name to the **test user's own email**, since there is no longer a
+    database name to check — refuse to sign up or delete any address not
+    starting with `TEST_USER_PREFIX` (`test_` by default).
+
+  Isolation between tests falls out of this for free, with no explicit
+  "empty every table" step needed: two different test users' rows are
+  invisible to each other through the exact same RLS policy production
+  enforces, so leftover rows from an earlier run (or a run that crashed
+  before its own cleanup) never leak into a later test's assertions — they
+  belong to a different `user_id`, which RLS already excludes.
+
+  **If Docker is not available on the reader's machine**, say so plainly: a
+  local copy of this stack is required, name the install (Docker Desktop),
+  and stop there — the suite must never be pointed at the hosted project as
+  a substitute, the same rule as the hosted-database case below.
 - **A hosted database with no local option.** This is the expensive case
   Step 2's state report asks about, and the one legitimate reason to set
   `TEST_DB_ALLOW_REMOTE=1`: in order of preference, run the same engine

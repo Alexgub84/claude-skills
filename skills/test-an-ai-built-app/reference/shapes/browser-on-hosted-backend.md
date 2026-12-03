@@ -2,13 +2,14 @@
 
 Last reviewed: 2026-12-03
 
-**Unproven — walk before claiming.** Everything in this file is written
-from the critique and research map that produced this release, not from a
-dry run against a real Supabase (or Firebase) project. A Docker-backed local
-Supabase stack is confirmed available for walking this before it ships as
-settled; until that walk is recorded under `../../docs/dry-runs/`, treat
-every instruction below as the best current guess, state that plainly to
-the reader, and report back anything that does not hold.
+**Walked against Supabase, 2026-12-03** — a Vite + React + TypeScript app
+calling `@supabase/supabase-js` directly from the browser, against a local
+Docker-backed Supabase stack (CLI `3.5.0`). The record, with the two real
+deviations it found and fixed, is
+`../../docs/dry-runs/2026-12-03-vite-react-supabase.md`. **Still unproven
+for Firebase** — nothing below was walked against that platform; read
+every Firebase-specific detail as the best current guess until a
+Firebase dry run exists.
 
 ## Detection
 
@@ -44,17 +45,33 @@ the platform's own local stack, not a bare `docker run postgres`:
 
 ```sh
 npx supabase@<pinned version> init
-npx supabase@<pinned version> start     # needs Docker; pulls several
-                                          # platform-specific images on first run
-npx supabase@<pinned version> db pull   # once the local stack is running,
-                                          # pulls the real schema down from
-                                          # the hosted project
+npx supabase@<pinned version> start           # needs Docker; pulls several
+                                                # platform-specific images on
+                                                # first run
+npx supabase@<pinned version> db pull --remote # once the local stack is
+                                                # running, pulls the real
+                                                # schema down from the
+                                                # HOSTED project — the flag
+                                                # is not optional; a bare
+                                                # `db pull` targets the
+                                                # local stack instead,
+                                                # confirmed directly
+                                                # against CLI 3.5.0
 ```
 
 If the project has **no committed migration files** — the common case for a
-Lovable/Base44/Bolt export — `supabase db pull` against the hosted project
-is the schema-export step `SKILL.md` Step 5 asks for; there is no other way
-to get the real schema without guessing it.
+Lovable/Base44/Bolt export — `supabase db pull --remote` against the hosted
+project is the schema-export step `SKILL.md` Step 5 asks for; there is no
+other way to get the real schema without guessing it.
+
+**The database lifecycle itself does not work the way a plain-Postgres
+project's does — see `../disposable-database.md`'s Supabase variant.**
+Dropping and recreating a *named database* inside the local stack's own
+Postgres container, the way the generic lifecycle script does for shape
+(a), produces a database with no `auth` schema at all — confirmed directly,
+`select auth.uid()` fails there with "schema auth does not exist." The
+proven alternative for this shape is a fresh real user per test (through
+the platform's own sign-up endpoint), never a fresh database.
 
 **If Docker is not available on the reader's machine**, say so plainly: a
 local copy of this stack is required, name the install (Docker Desktop, or
@@ -70,13 +87,22 @@ session through the app's own login — means, here, a real call to the
 platform's own auth endpoint (Supabase Auth's sign-up/sign-in, Firebase
 Auth's equivalent) against the local stack above, not the hosted one.
 
-**This is the one shape file carrying the documented escape hatch**, because
-minting a real session against a hosted auth provider through an
-automated test is the one route in this whole skill that is not proven
-anywhere in the map. If it genuinely cannot be made to work on this
-platform — confirmed by trying the real sign-in call against the local
-stack and finding no supported way to obtain a session token
-non-interactively — the hatch is:
+**Proven on Supabase Auth, 2026-12-03, against the local stack: the real
+route works, with nothing extra needed.** `supabase.auth.signUp({ email,
+password })` against the local stack returns a real `access_token`
+immediately — local Supabase auto-confirms the email, so there is no
+interactive step and no email link to click. A second call (sign-up or
+sign-in) obtains a session the same way for a second user, and the two
+users' rows stay invisible to each other under RLS, confirmed directly
+(see `../../docs/dry-runs/2026-12-03-vite-react-supabase.md`). **The hatch
+below was not needed here and should not be reached for on Supabase** —
+try the real route first, exactly as this shape file already said to.
+
+**This is still the one shape file carrying the documented escape hatch**,
+kept for a hosted auth provider where minting a real session genuinely
+cannot be made to work (Firebase Auth is unproven either way — nothing
+below was walked against it). If that is confirmed — tried and found no
+supported way to obtain a session token non-interactively — the hatch is:
 
 **A signed test cookie, behind one named environment flag, read in exactly
 one place.** The server (or, here, the Edge Function or middleware that
