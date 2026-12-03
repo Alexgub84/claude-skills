@@ -1,6 +1,6 @@
-# Five ways a run looks green and proves nothing
+# Six ways a run looks green and proves nothing
 
-Last reviewed: 2026-11-26
+Last reviewed: 2026-12-03
 
 Read this with the user once, properly, when the suite first runs. Every one
 of these has happened in production codebases, more than once, and every one
@@ -223,11 +223,60 @@ cached modules, on the platform CI uses, and build.
 
 ---
 
+---
+
+## Trap 6 — The suite never executes the production entry point
+
+**Symptom.** Everything passes. The app itself is broken on a cold start —
+the wrong environment variable name, the wrong default port, the real
+client wired to the wrong field — and nothing in the suite noticed, because
+nothing in the suite ever ran the file where that wiring lives.
+
+**What it actually is.** An in-process suite that drives `buildApp(deps)`
+(or the equivalent for your shape) directly — through `supertest`, through
+a direct function call, through a test-only composition — is testing the
+app's logic honestly, and that is real, valuable coverage. But it is a
+different thing from testing the app's own startup: the composition root
+(`src/index.ts`, or whatever file reads configuration, builds the *real*
+dependencies, and actually calls `app.listen` or its equivalent) is not
+`buildApp` — it is the one file that calls `buildApp` with real arguments,
+and if no test imports or spawns that file, nothing has ever proven it does
+that correctly. This was found, not theorised: a suite driving the app
+in-process through `supertest`, passing every test, never imported
+`src/index.ts` at all — confirmed directly by checking that no test file in
+the project referenced that path.
+
+**Fix.** Add one smoke test that actually runs the real entry point,
+separately from the in-process suite, and keep it: boot the real built
+app as its own process (or import the real entry module, where the
+language allows that safely) against a disposable test database and a
+disposable configuration, and confirm it answers something — a health
+route, or the one flow from Step 3, called over the real network this time.
+This tier does not replace the in-process suite's speed or its coverage of
+business logic; it exists to catch exactly the class of bug the in-process
+suite structurally cannot see. Two production projects already do this, in
+different words: `gatekeeper`'s `npm run smoke` boots the real built
+`dist/server.js` against a throwaway database and polls `/health`;
+`plumberg`'s build-smoke step does the same, boot then hit `/health` within
+a short window.
+
+**How to prove it is fixed.** Break the composition root on purpose — wire
+the wrong client into `buildApp`, or misname an environment variable it
+reads — and confirm the smoke test fails while the in-process suite still
+passes. If both stay green, the smoke test is not actually exercising the
+file it claims to.
+
+---
+
 ## The common thread
 
-Four of the five are the same mistake: **something was shared that the run
-assumed was its own**, and the run was never told to check. The fix is always
-the same shape — make it private, and make the collision loud.
+Traps 1, 2, 3 and 5 are the same mistake: **something was shared that the
+run assumed was its own**, and the run was never told to check. The fix is
+always the same shape — make it private, and make the collision loud.
 
-The fifth, time, is the same mistake in a different coat: the clock is a
+Trap 4, time, is the same mistake in a different coat: the clock is a
 shared resource too, and every machine has a different one.
+
+Trap 6 is a different mistake with the same symptom — a green run that
+proves less than it looks like it proves: the suite was never pointed at
+the one file it most needed to run.
