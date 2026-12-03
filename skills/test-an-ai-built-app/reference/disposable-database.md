@@ -53,6 +53,73 @@ Never `process.env.TEST_DATABASE_URL ?? process.env.DATABASE_URL`. That one
 message names the variable and where to set it, so the refusal costs the
 reader thirty seconds rather than an hour.
 
+**Presence is not enough on its own.** A reader with one hosted database —
+Supabase is the common case — can set `TEST_DATABASE_URL` to that same
+database without realising these tests empty every table they find in it.
+Three more refusals run right before anything destructive — a truncate, a
+drop, or a create-database call, never gated on presence alone: the
+connection's host must look disposable, the connection must not be the
+same database as `DATABASE_URL`, and the database's own name must carry
+the suite's prefix. Each names the value it rejected, so the refusal is
+still a thirty-second fix, not a mystery.
+
+```ts
+/**
+ * Runs before every truncate, drop or create-database call below. Each
+ * refusal names the value it rejected: the point is a loud failure against
+ * the wrong database, never a quiet one.
+ */
+function assertSafeToDestroy(databaseName: string): void {
+  const raw = process.env.TEST_DATABASE_URL;
+  if (!raw) {
+    // Already refused by baseTestDatabaseUrl() above; re-checked here so
+    // this function is also safe to call on its own from emptyEveryTable.
+    throw new Error("TEST_DATABASE_URL is not set.");
+  }
+  const url = new URL(raw);
+
+  // Guard 1 — the host must look disposable.
+  const host = url.hostname;
+  const isLoopback = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  const isDockerServiceName = !isLoopback && host !== "" && !host.includes(".");
+  if (!isLoopback && !isDockerServiceName && process.env.TEST_DB_ALLOW_REMOTE !== "1") {
+    throw new Error(
+      `Refusing to touch a database on host "${host}". TEST_DATABASE_URL ` +
+        `must point at localhost, 127.0.0.1, ::1, or an undotted Docker ` +
+        `service name. If this host really is a disposable test server, ` +
+        `set TEST_DB_ALLOW_REMOTE=1 and run again.`,
+    );
+  }
+
+  // Guard 2 — must not be the development database.
+  const dev = process.env.DATABASE_URL;
+  if (dev && normaliseConnectionUrl(raw) === normaliseConnectionUrl(dev)) {
+    throw new Error(
+      "Refusing to run: TEST_DATABASE_URL and DATABASE_URL are the same " +
+        "database. These tests empty every table; pointing them at your " +
+        "development database must not be possible by accident.",
+    );
+  }
+
+  // Guard 3 — the database name must carry the suite's prefix.
+  const prefix = process.env.TEST_DB_PREFIX ?? "test_";
+  if (!databaseName.startsWith(prefix)) {
+    throw new Error(
+      `Refusing to touch database "${databaseName}": its name does not ` +
+        `start with "${prefix}" (set TEST_DB_PREFIX to use a different ` +
+        `one, documented in the readme). This suite only ever creates, ` +
+        `drops or empties a database named to match that prefix.`,
+    );
+  }
+}
+
+/** Same host, port, user and path, case-insensitively — not a byte match. */
+function normaliseConnectionUrl(raw: string): string {
+  const u = new URL(raw);
+  return `${u.protocol}//${u.username}@${u.hostname}:${u.port}${u.pathname}`.toLowerCase();
+}
+```
+
 ### 2-6. The script
 
 One file. The suite's `test` script runs this, and this runs the test
@@ -121,9 +188,11 @@ async function createDatabase(maintenance: string, name: string) {
 
 async function main() {
   const base = new URL(baseTestDatabaseUrl());
-  const name = `app_test_${checkoutSlug()}`;
+  const name = `${process.env.TEST_DB_PREFIX ?? "test_"}app_${checkoutSlug()}`;
   const maintenance = maintenanceUrl(base);
   const own = withDatabaseName(base, name);
+
+  assertSafeToDestroy(name);
 
   // The first line of every run. This is how a reader tells a real pass
   // from a run that quietly used someone else's data.
@@ -174,7 +243,7 @@ one copy of the repository at a time, or when more than one person shares a
 machine.
 
 **A unique name per run.** A timestamp and a few random characters:
-`app_test_<seconds>_<hex>`. Dropped by the run's own teardown. Because a
+`test_app_<seconds>_<hex>`. Dropped by the run's own teardown. Because a
 killed run's name can never be recomputed, this scheme needs a sweep at the
 start of the next run: list databases matching the prefix, drop any whose
 timestamp is more than an hour old. Choose this for a single checkout, or
@@ -182,8 +251,11 @@ when runs must be able to overlap on purpose.
 
 Either way, both of these are true:
 
-- The prefix is this suite's own exclusive namespace. Nothing else on the
-  machine may use it, and the sweep must only ever match that prefix.
+- The prefix is this suite's own exclusive namespace — `test_` by default,
+  the same prefix `assertSafeToDestroy`'s guard 3 checks for (override both
+  with `TEST_DB_PREFIX` if `test_` collides with something else on the
+  server). Nothing else on the machine may use it, and the sweep must only
+  ever match that prefix.
 - A drop terminates other sessions first, or does a forced drop if the
   engine supports one (`DROP DATABASE ... WITH (FORCE)` on a recent
   Postgres). A connection from a killed run otherwise blocks the drop
@@ -212,6 +284,15 @@ Empty every table between test files, in one helper the files share:
 
 ```ts
 export async function emptyEveryTable(sql: postgres.Sql) {
+  // Same guard as the lifecycle script, run again here: this helper is
+  // called from every test file, independently of main() above, so it
+  // checks the database it is actually connected to rather than trusting
+  // that something upstream already checked.
+  const [{ current_database: name }] = await sql<{ current_database: string }[]>`
+    select current_database() as current_database
+  `;
+  assertSafeToDestroy(name);
+
   const rows = await sql<{ table_name: string }[]>`
     select table_name from information_schema.tables
     where table_schema = 'public' and table_type = 'BASE TABLE'
@@ -231,20 +312,33 @@ that table's leftover rows are the next mystery failure.
 
 ## Variants by engine
 
-- **MySQL / MariaDB:** the same script. `drop database if exists`, `create
-  database`, and `kill` the connection ids from `information_schema.processlist`
-  instead of `pg_terminate_backend`.
-- **A single-file database (SQLite and friends):** simpler and just as real.
-  Create the file in a temporary directory with a per-run name, apply the
-  real migrations to it, point the app at it, delete the directory
-  afterwards. An **in-memory** database is acceptable here only when
-  production also runs the same engine; using it to stand in for a different
-  engine is faking the database by another name.
+- **MySQL / MariaDB:** the same script, including the same three guards —
+  `assertSafeToDestroy` only parses a connection string and reads two env
+  vars, nothing Postgres-specific, so it carries over unchanged. What
+  changes is `drop database if exists`, `create database`, `kill` the
+  connection ids from `information_schema.processlist` instead of
+  `pg_terminate_backend`, and `select database()` instead of
+  `select current_database()` for guard 3 inside `emptyEveryTable`.
+- **A single-file database (SQLite and friends):** simpler and just as
+  real. Create the file in a temporary directory with a per-run name,
+  apply the real migrations to it, point the app at it, delete the
+  directory afterwards. An **in-memory** database is acceptable here only
+  when production also runs the same engine; using it to stand in for a
+  different engine is faking the database by another name. Only guard 3
+  applies here, checked against the generated filename before it is
+  created or deleted: guard 1 has no host to check — there is no network
+  connection, only a path — and guard 2 is satisfied by construction,
+  since the per-run temporary path can never equal `DATABASE_URL`'s own
+  path. Name the file with the same prefix (`test_` by default) so the one
+  guard that does apply has something to check.
 - **A hosted database with no local option.** This is the expensive case
-  Step 1 asks about. In order of preference: run the same engine locally in
-  a container (almost always possible); or create and drop a real database
-  per run on the hosted server, on a non-production instance, with the
-  refusal in step 1 above pointing at it and nothing else. What is never
+  Step 1 asks about, and the one legitimate reason to set
+  `TEST_DB_ALLOW_REMOTE=1`: in order of preference, run the same engine
+  locally in a container (almost always possible); or create and drop a
+  real database per run on the hosted server, on a non-production
+  instance, with the refusal in step 1 above pointing at it and nothing
+  else, `TEST_DB_ALLOW_REMOTE=1` set deliberately for that one host, and
+  guards 2 and 3 left in place and still enforced. What is never
   acceptable: running the suite against the database that holds real data.
   These tests empty tables.
 - **An ORM or framework with its own test helper** that wraps each test in a
@@ -256,7 +350,7 @@ that table's leftover rows are the next mystery failure.
 
 ## Output to show the user
 
-    test database: app_test_<branch>_<hash>
+    test database: test_app_<branch>_<hash>
     migrations: <n> applied
     <the runner's own summary line>
 

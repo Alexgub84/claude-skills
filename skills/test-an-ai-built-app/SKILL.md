@@ -17,7 +17,7 @@ description: >-
   or Flutter app". Not for load or security testing, and not for judging a
   prompt's answers.
 metadata:
-  version: "1.0.0"
+  version: "1.4.1"
   last-walked: "2026-11-26"
 ---
 
@@ -394,7 +394,13 @@ call test proves the fake refuses to guess.
 ## Step 6 — Give every run its own real database
 
 Read `reference/disposable-database.md` for the full lifecycle script,
-including the variant for a project whose database is a single file.
+including the variant for a project whose database is a single file. That
+file also carries three guards that run before any truncate, drop or
+create-database call — on the connection's host, that it differs from
+`DATABASE_URL`, and that the database's own name carries the suite's
+prefix — so a reader with one hosted database cannot wipe it by accident;
+`TEST_DB_ALLOW_REMOTE=1` is the explicit, named override for a host that
+genuinely is disposable.
 
 Never fake the database. The schema, the constraints, the transactions and
 the queries are among the most likely things to be wrong in an AI-built app,
