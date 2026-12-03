@@ -71,9 +71,8 @@ no migration file to apply.
 
 Walked once, on a Vite + Express + flat-JSON-file scaffold built to look
 like a typical Lovable/Bolt export (2026-12-03; the formal record is
-expected under `../../docs/dry-runs/` once a later pass of this skill's own
-release process files it — treat the claims below as walked, not yet
-filed). What actually worked:
+`../../docs/dry-runs/2026-12-03-vite-express-json.md`). What actually
+worked:
 
 1. **Treat the file the same way `disposable-database.md` treats a
    single-file database, with "apply the real migrations" read as vacuously

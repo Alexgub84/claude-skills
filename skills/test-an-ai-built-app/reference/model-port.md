@@ -328,6 +328,23 @@ day someone gives the fake a friendly default to make another test pass, and
 it is the only thing standing between this suite and a fake that quietly
 answers every question.
 
+**Both worked examples above assume a function you can call directly**
+(`classifyRequest`, and `summariseList` in section 6) — the common shape
+once Step 7's seam exists, but not the only one. When the model call is
+only reachable through an HTTP handler, and that handler's own `catch`
+collapses every error into one generic response (a 500, an error body with
+no detail), `.rejects.toThrow(/nothing scripted/)` has nothing to attach
+to: the request promise resolves, it does not reject, because the route
+already caught the throw. Walked once, on a flat-file Express scaffold with
+no exported function for the AI route — the fix is not to change the
+handler's error handling to satisfy the test; it is to assert on whatever
+signal actually crosses the HTTP boundary (the status code, or the error
+body's shape), the same way Step 3's first test already asserts on a
+response and a stored row rather than on an internal exception. The fake
+still refuses to guess either way — that rule does not weaken — only the
+test's proof of *why* it failed is as detailed as what the boundary
+exposes, not as detailed as the in-process worked example above.
+
 ## 5. Where the swap happens, and only there
 
 ```ts
