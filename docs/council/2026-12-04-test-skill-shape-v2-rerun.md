@@ -17,7 +17,7 @@ do when asked to write tests without it. Every option is to be judged against th
 
 ## Evidence
 
-Source files (paths relative to `~/Projects/shyft-airtable-dashboard/local/trial/`):
+Source files (paths relative to `~/Projects/<a gym-management dashboard, private>/local/trial/`):
 `2026-12-04-test-skill-v2-record.md` ("record") and
 `2026-12-04-test-skill-v2-log.md` ("log"). Every item below names its source line(s).
 
