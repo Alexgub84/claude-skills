@@ -1,4 +1,4 @@
-# Council: test-skill-v2-shyft-trial
+# Council: test-skill-v2-first-trial
 
 - Date: 2026-12-04
 - Cwd: `/Users/alexguberman/Projects/claude-skills`
@@ -24,7 +24,7 @@ gate, moved the hand red/green proof earlier, added the login step, and added a 
 pattern for calls with no natural schema.
 
 Today v2 was trialled exactly as a stranger would run it — no insider shortcuts — against a real,
-mature Next.js + Drizzle + Postgres project (`shyft-airtable-dashboard`) whose own test suite (2,455
+mature Next.js + Drizzle + Postgres project (`a gym-management dashboard (private)`) whose own test suite (2,455
 test files, Playwright E2E, a hand-built disposable-database lifecycle, a real model-call seam with
 its own fake, clock-injection by convention) was already written by Claude Code, independent of this
 skill, before the trial started.
@@ -468,7 +468,7 @@ The principle to state in the skill text: *"did I touch real data" must be somet
 
 ## Trace
 
-Trace: `/Users/alexguberman/.claude/council/logs/2026-12-04-test-skill-v2-shyft-trial.jsonl`
+Trace: `/Users/alexguberman/.claude/council/logs/2026-12-04-test-skill-v2-first-trial.jsonl`
 
 | Seat | Round | Response ID | Status | Latency (ms) |
 |---|---|---|---|---|
