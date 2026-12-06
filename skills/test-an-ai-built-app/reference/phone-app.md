@@ -1,6 +1,6 @@
 # If there is a phone app too
 
-Last reviewed: 2026-11-26
+Last reviewed: 2026-12-03
 
 Short, because most readers do not need this on day one, and honest, because
 the part people leave out is what a phone app cannot prove without a real
@@ -27,9 +27,21 @@ No device, no emulator. The app's own test runner, running the real code
 against the real local data layer. This is where most of the value is and it
 is the tier to build first.
 
-- A Dart/Flutter app: the toolkit's own test command over a test folder.
-- A React Native or Expo app: a JavaScript test runner with the toolkit's
-  testing library for rendering screens.
+- **A Dart/Flutter app: `flutter test`**, run over a `test/` folder, sharded
+  for a large suite (`flutter test test/bundles/shard1_1.dart`, one shard at
+  a time). The toolkit's own `flutter_test` package plus goldens for
+  pixel-exact screenshots — see Tier 2. Proven on `plumberg`'s mobile suite.
+- **A React Native or Expo app: the runner already configured in the
+  project, not necessarily Jest.** Expo's own default scaffold ships with
+  the `jest-expo` preset, so a fresh `npx create-expo-app` project typically
+  starts from Jest (`npx jest`) — but this is not a rule this skill
+  enforces. `chillist-app` runs its component/unit tier on **Vitest**
+  (`vitest.config.ts`), not Jest, and switching an already-configured
+  runner to match a different project is not required to follow this
+  skill: Step 4 of `SKILL.md` says to pin whichever runner the project
+  already has, or already half-has, before reaching for a different one.
+  Confirm which one is actually configured before writing the first test,
+  the same way Step 2's state report does for a server.
 
 What belongs here: the rules, the data layer, what a screen shows for a
 given state, what happens when a request fails. What does not: anything that
@@ -85,6 +97,47 @@ appId: com.example.intake
 - assertVisible: "Request received|Anfrage erhalten"
 - takeScreenshot: request-submitted
 ```
+
+Run a flow with:
+
+```sh
+# Against whichever simulator/emulator/device is already attached:
+maestro test maestro/submit-request.yaml -e EMAIL=test@example.com -e PASSWORD=...
+
+# Against a specific device or simulator by id, when more than one is attached:
+maestro --device <udid> test maestro/submit-request.yaml
+```
+
+`-e KEY=value` is how a flow file receives anything that should not be
+hardcoded into it — a test account's credentials, a unique run id — read
+inside the YAML as `${KEY}`.
+
+**Which app the flow actually launches depends on one field, `appId`, and
+it changes between day-to-day development and a store-facing check:**
+
+- **`appId: host.exp.Exponent`** launches the Expo Go client app and loads
+  this project's own JavaScript bundle into it from a real running dev
+  server (`exp://127.0.0.1:8081` or similar) — the fast, iterative path for
+  flows exercised during development. What Expo Go cannot exercise: any
+  native module that is not part of Expo Go's own prebuilt set, and the
+  app's own real icon, name, or deep-link scheme, all of which only exist
+  in a real build.
+- **`appId: <the project's own standalone bundle id>`** (e.g.
+  `app.chillist.mobile`) launches the actual built app — the one a store
+  reviewer or a real user installs. Use this for anything store-facing: the
+  app's own launch screen, permission dialogs the native shell itself
+  presents, and any flow whose correctness in the real build is the actual
+  point (sign-up validation, the app's identity on the home screen).
+
+Running the same flow file against both — swap only the `appId` line — is
+a cheap way to notice when "works in Expo Go" and "works in the real build"
+have quietly diverged.
+
+Proven on `chillist-app`'s Maestro suite
+(`chillist-app/maestro/edit-item.yaml`, `sign-up.yaml`, `smoke.yaml`,
+`rtl-capture.yaml`, `store-screenshots.yaml`): Expo Go flows for day-to-day
+checks, the standalone build for store-facing ones such as sign-up
+validation.
 
 Pick the one for your stack. Do not read the other one's documentation and
 try to translate; they do not have the same model of what a flow is.

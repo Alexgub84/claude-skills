@@ -1,0 +1,164 @@
+# ALLOWLIST for the repository root
+#
+# Deny by default, scoped to what this release actually adds at the root:
+# docs/dry-runs/*.md, the two dated dry-run records for
+# skills/test-an-ai-built-app v2 (2026-12-03). This file does NOT attempt
+# to cover the rest of the repository (LICENSE boilerplate, other skills'
+# own content, installed node_modules, build artifacts under dist/) — the
+# other skills' own ALLOWLIST.txt gap is a separate, pre-existing issue
+# (noted in the v1 PR, out of scope for this release). Nothing below names
+# a client, a product, an account, a real machine, or a real person; the
+# scratch paths are this session's own throwaway /tmp sandboxes, already
+# elided to their non-identifying suffix in the dry-run text itself.
+
+# --- Local dev/example URLs from the two dry runs: the local Supabase stack's own fixed loopback ports, a local Express dev server, and generic npm/CLI version-pin syntax the host/email patterns false-positive on.
+db.items.push
+deps.ai.complete
+http://127.0.0.1:54321
+http://127.0.0.1:54321/auth/v1/signup
+http://127.0.0.1:54323
+import.meta.env
+postgresql://postgres:postgres@127.0.0.1:54322/postgres
+
+# --- Placeholder emails and version-pin strings from the two dry runs' quoted terminal output: example.com addresses, a deliberately fake API key already literally named "not-a-real-key" in the text, and npm package@version strings the email pattern false-positives on.
+'{"email":"a@example.com","password":"password123"}'
+<random>@example.com
+@types/node@^20.14.9
+@types/node@^22
+[{"email":"a@b.com"}]
+supabase@3.5.0
+vite@latest
+vitest@5.1.2
+{"id":"5255b66b-...","email":"a@example.com"
+
+# --- Invented or scratch-sandbox file paths quoted in the two dry-run records: throwaway app source files built for the walk, this skill's own paths referenced from the record, and generic grep patterns.
+../../src/app.js
+/api/items
+/api/signup
+/api/summarize
+/private/tmp/.../scratchpad/v2-dryrun/app
+/private/tmp/.../scratchpad/v2-dryrun/supabase-app
+/tmp/v2dryrun-revertcheck
+/var/folders/.../test
+Vite/React
+app-.../db.json
+app-GU5U9A/db.json
+auth.signUp/auth.signInWithPassword
+create/drop
+create/drop-database
+create/drop-named-database
+create/migrate/drop
+data/db.json
+database/user
+engine/no
+feat/test-an-ai-built-app-v2
+login/session
+login/session/auth/jwt/passport
+model-port.md
+package.json
+port/lock
+readDb/writeDb
+scratchpad/dryrun/app/.git/worktrees/app-wt
+scratchpad/dryrun/worktrees/app
+server/
+server/.env
+server/data/db.json
+server/eslint.config.js
+server/package.json
+server/src/ai
+server/src/app.ts
+server/src/db.ts
+server/src/deps.ts
+server/src/index.ts
+server/test
+signup/add/list
+skills/test-an-ai-built-app/SKILL.md
+src/db.ts
+src/notes.ts
+src/supabaseClient.ts
+supabase/migrations/20261203000000
+test/ai
+test/ai/summarize.test.ts
+test/app
+test/app/items.test.ts
+test/notes/notes.test.ts
+test/smoke
+test/smoke/entrypoint.test.ts
+test/support/testClient.ts
+test/trivial.test.ts
+try/catch
+
+# --- Numbers in the two dry runs' quoted terminal output: port numbers, line numbers, HTTP status-adjacent digits, commit-hash prefixes, timestamps and version-number fragments from real command output — no real date, amount or identifier.
+006
+04
+09
+16
+1796283780938
+1796283802131
+200
+20261203000000
+255
+283
+300
+3001
+3600
+400
+409
+437
+444
+4770
+487
+50
+5399
+54322
+568
+5978
+66
+676
+
+# --- Real, public tool/product names and ordinary capitalised words from the two dry runs' prose (Vitest, Supabase, OpenAI, npm, Docker, and sentence-start words whose lower-case form doesn't happen to recur in the same file). None is a client, account or person.
+ANON
+AssertionError
+Cannot
+Copying
+DbPullInSyncError
+Design
+Design-section
+Duration
+ERESOLVE
+FAIL
+Fields
+Files
+Flows
+Folded
+HTTP-handler
+Hazards
+Lesson
+Lifecycle
+Manifest
+Matched
+Matches
+OPENAI
+OVERRIDE
+Object
+OpenAI
+OpenAI's
+Output
+PORTT
+ROLE
+Recreating
+Reported
+Resetting
+Restored
+Reuses
+SERVICE
+STUDIO
+Sanctioned
+Secrets
+Setup
+Stack
+Summary
+SupabaseClient
+Switched
+Warning
+Wrote

@@ -1,6 +1,6 @@
 # The clock
 
-Last reviewed: 2026-11-26
+Last reviewed: 2026-12-03
 
 ## The rule
 
@@ -96,10 +96,63 @@ What the selectors deliberately miss: a date **with an argument**
 (`performance.now()`). Both are allowed, and both are the intended
 replacements.
 
-Other languages: the same guard exists as a lint rule or a grep in CI — a
-Python project bans bare `datetime.now()` and `time.time()` under its test
-folder and injects a clock callable; a Go project passes a `func() time.Time`.
-The mechanism differs, the rule does not.
+Other languages: the same guard exists as a lint rule where a linter with
+this kind of rule exists, or the grep-based CI guard below where it does
+not. A Python project bans bare `datetime.now()` and `time.time()` under
+its test folder and injects a clock callable; a Go project passes a
+`func() time.Time`. The mechanism differs, the rule does not.
+
+## The grep-gate guard, for a reader with no ESLint
+
+ESLint's `no-restricted-syntax` rule above needs an ESLint flat config
+already in place, which a non-JavaScript project (or a JavaScript project
+with no lint configuration at all) does not have. The same guard is one
+`grep`, run as a CI step, with the same job: fail the build when a bare
+real-clock read exists anywhere under the test tree, outside the one
+sanctioned module.
+
+```sh
+#!/usr/bin/env bash
+# ci-check-no-bare-clock-reads.sh — run as its own CI step, any stack
+set -euo pipefail
+
+# One pattern per language actually in this project; add a line rather than
+# widening an existing one; an unused pattern for a language this project
+# does not have matches nothing and costs nothing.
+PATTERN='new Date\(\)|Date\.now\(\)|datetime\.now\(\)|time\.time\(\)|time\.Now\(\)'
+
+hits="$(grep -rnE "$PATTERN" test/ \
+  --include='*.ts' --include='*.js' --include='*.py' --include='*.go' \
+  | grep -v 'test/support/real-clock' || true)"
+
+if [ -n "$hits" ]; then
+  echo "Bare real-clock read found under test/, outside test/support/real-clock.ts:"
+  echo "$hits"
+  echo
+  echo "Pass a fixed instant into the code under test instead. Genuinely need"
+  echo "the real clock? Add a named helper to test/support/real-clock.ts and"
+  echo "import it from there."
+  exit 1
+fi
+echo "No bare real-clock reads found under test/."
+```
+
+Three properties this script shares with the ESLint rule, deliberately —
+losing any one of them reopens the gap the rule closes:
+
+- **It scopes the whole test tree**, the same `test/**` the ESLint rule
+  covers, not the folder where a problem was first found.
+- **It names the fix and the one escape hatch** in its own failure message,
+  the same two things the ESLint rule's message carries — a check that only
+  prints "forbidden" sends the reader to a workaround instead of the fix.
+- **It excludes only the one sanctioned module**, by path, the same single
+  file the ESLint rule's `eslint-disable` comments are confined to below.
+  Excluding a whole folder instead of one file is how this guard quietly
+  stops covering a new file added next to it.
+
+Run it as its own CI step, failing the build on a non-zero exit — not folded
+into the test command, so a reader can tell "a real-clock read snuck in"
+apart from "a test actually failed."
 
 ## The one legitimate exception, and how to contain it
 

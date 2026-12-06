@@ -1,24 +1,24 @@
 ---
 name: test-an-ai-built-app
 description: >-
-  Put a working test suite on an app built with AI that now breaks whenever
-  it is touched, starting from zero tests. Reads the project's real state
-  first (stack, any runner, where the database is, where the model is
-  called), then a fixed order: make a suite exist and go green, open one
-  dependency seam, fake exactly one thing — the model call — behind a real
-  client and a scripted fake that throws on an unscripted call, give every
-  run its own real disposable database created and dropped by the run, write
-  the first end-to-end test on one real flow, and start the run so it cannot
-  lie. Carries the clock rule, the five failure modes that make a run look
-  green while proving nothing, and what a phone app cannot prove without a
-  device. Trigger on "add tests", "it breaks every time I change
-  something", "my app has no tests", "mock the database", "test the AI
-  part", "flaky test", "passes locally fails in CI", "test my React Native
-  or Flutter app". Not for load or security testing, and not for judging a
-  prompt's answers.
+  Put a working test suite on an app built with AI that breaks whenever it
+  is touched, starting from zero tests. First names which of five project
+  shapes this is — own-database server, browser app on a hosted backend,
+  full-stack framework, phone app, or platform-hosted with no local
+  runtime, refused outright. Then: state the real condition (login,
+  migrations, secrets), one red test on the real flow before any
+  refactor, pin a runner, a real disposable database never faked, a real
+  seeded login session, one seam, exactly one faked outside call — the
+  model, ai-SDK or hand-rolled fetch — a failure case plus a revert check,
+  a run that cannot lie, an injected clock, and a hand-back that writes a
+  scenario registry. Trigger on "add tests", "it breaks every time I
+  change something", "my app has no tests", "mock the database", "test
+  the AI part", "flaky test", "passes locally fails in CI", "test my
+  React Native or Flutter app", "get past login in a test". Not for load
+  or security testing, nor judging a prompt's answers.
 metadata:
-  version: "1.4.1"
-  last-walked: "2026-11-26"
+  version: "2.0.0"
+  last-walked: "2026-12-03"
 ---
 
 # test-an-ai-built-app
@@ -28,7 +28,8 @@ a user who jumps straight to a step, begins with one line:
 
 `Test mode: running — I can run commands in this project`
 or
-`Test mode: narrating — no shell is attached; I will give you each command to paste and tell you what its output should say`
+`Test mode: narrating — no shell is attached; I will gather what I can by
+looking, and say plainly where that stops`
 
 Say it even when the user already said which it is. Every step's output
 block below opens with that same line. A step whose output does not open
@@ -44,10 +45,21 @@ leaves the person to work out which mode they are in has failed this rule
 even if everything after it is correct.
 
 Derived from a private working skill. Last walked through the real
-procedure on production codebases on 2026-11-26. Languages, runners and
+procedure on production codebases on 2026-12-03. Languages, runners and
 database tools change; this file does not promise to keep up. If a step no
 longer matches what you see, open an issue:
 https://github.com/Alexgub84/claude-skills/issues
+
+## What this version knows and does not
+
+It has been run on two small apps built for its own dry runs, and on one
+mature Next.js project with a large existing test suite. On that mature
+project it found no bug the existing suite missed, and 10 of its 13 steps
+needed adapting to fit. Its proven value so far is the sabotage check:
+break one line, watch the app still claim success, watch the real row
+count catch it anyway. The phone-app and hosted-backend shapes are mostly
+unwalked. It gets better after every project it runs on — tell the author
+what did not fit.
 
 ## Who this is for, and what it costs
 
@@ -61,14 +73,13 @@ answered no. That is the whole idea. Everything below is about making those
 questions honest.
 
 This procedure ends with one command that exercises one real flow of your
-app against a real database, with exactly one thing faked, and fails when
-the flow breaks. That is a floor, not a finished suite — but it is the floor
-every later test stands on, and the first one is the only one that is hard.
-
-Budget: one working session for Steps 1 to 4 on a small app, and a second
-for Steps 5 to 8. If a step is taking much longer than that, the cause is
-almost always the project's own shape (no seam anywhere, a database only
-reachable in production), and the step that names it is Step 1.
+app against a real database, past a real login where one exists, with
+exactly one thing faked, and fails when the flow breaks. That is a floor,
+not a finished suite — but it is the floor every later test stands on, and
+the first one is the only one that is hard. If a step is taking much longer
+than the one before it, the cause is almost always the project's own shape
+(no seam anywhere, a database only reachable in production, no committed
+migrations), and the step that names it is Step 2.
 
 ## Test mode
 
@@ -81,15 +92,14 @@ session — nothing to configure:
   run.
 - **No shell is attached** — for example this skill uploaded into a chat
   with nothing else connected, or a session where every command needs
-  approval one at a time. Then give the user one command at a time, say what
-  its output should look like, and wait for them to paste back what they
-  actually got before moving on. Do not continue past a step whose output
-  you have not seen.
-
-A session where commands exist but each needs approval is **narrating** for
-the purpose of this line — announce narrating, offer to switch to running if
-they would rather approve as you go, and never spend the first reply asking
-which it is instead of saying one.
+  approval one at a time (that counts as narrating for this line too).
+  Clicking through screens, asking the person to open a file, or reading
+  back what they paste — all of that is fine in narrating mode, and it is
+  enough to finish Step 2's state report. The moment the procedure would
+  need a command that changes something — installing a runner, writing a
+  file, starting a database, running a migration — narrating mode stops.
+  Step 2 ends with the exact wording for that refusal and what to hand back
+  instead; do not improvise a softer version of it here.
 
 The first line of the first reply states which mode is active, before
 anything else.
@@ -106,10 +116,11 @@ exceptions:
   engine, anything that asks for the machine's own password.
 - **Payment.** A paid plan for a model provider or a hosted database.
 - **A physical device.** Plugging a phone in, unlocking it, trusting the
-  computer (Step 10 only).
+  computer (Step 12 only).
 
 Nothing else is human-only. A file the user put somewhere reachable, a
-command that needs no password, a config the agent can read — the agent does
+command that needs no password, a config the agent can read, a seeded test
+user the agent can create through the app's own signup — the agent does
 those itself rather than handing them back.
 
 ## The shape, before the steps
@@ -126,13 +137,64 @@ way in production, not from a preference.
    a call nobody scripted instead of guessing an answer.
 3. **Everything else is real.** The real router, the real validation, the
    real queries, the real business rules. The clock is injected rather than
-   faked (Step 9), because a wall-clock read is the one remaining thing that
-   makes a test depend on the machine it runs on.
+   faked (Step 11), because a wall-clock read is the one remaining thing
+   that makes a test depend on the machine it runs on.
+
+**A fourth thing almost reaches for a fake, and must not get one: login.**
+Getting past a session gate is Step 6, and the default answer is a real
+seeded user and a real session — never a mocked auth client. Faking the
+auth client spends the one allowed fake on the wrong thing and hides a real
+login bug. Rule 2's "exactly one thing is faked" still means exactly one,
+and it is still the model.
 
 If you only remember one thing: a test that passes because something was
 faked is worse than no test, because it is believed.
 
-## Step 1 — Write down the project's real state
+## Step 1 — Name the shape, and read its file
+
+Before reading anything about this project's internals, decide which of
+five shapes it is, and read the one reference file that matches. This is a
+hard gate: do not go on to Step 2 until the shape is named out loud and its
+file has actually been read.
+
+1. **(a) A server with its own database.** A backend framework (Express,
+   Fastify, a plain HTTP server, Django, Rails, …) with a database client or
+   ORM in its manifest — Postgres, MySQL, SQLite, or no database engine at
+   all, with data in one flat file. Read
+   `reference/shapes/server-with-own-db.md`.
+2. **(b) A browser-only app on a hosted backend.** A Vite/CRA/plain SPA with
+   no server folder of its own, calling a hosted platform (Supabase,
+   Firebase) directly from the browser. Read
+   `reference/shapes/browser-on-hosted-backend.md`.
+3. **(c) A full-stack framework.** Next.js, Remix, SvelteKit or similar,
+   where the framework itself composes routes, handlers or server actions —
+   there is no `buildApp(deps)` of your own to find. Read
+   `reference/shapes/fullstack-framework.md`.
+4. **(d) A phone app.** Flutter, React Native or Expo. Read
+   `reference/shapes/phone-app.md` — the shape-detection file for this one;
+   the concrete tier-1 commands live in `reference/phone-app.md`, read at
+   Step 12.
+5. **(e) A platform-hosted app with no local runtime** — Base44 and similar,
+   where the platform owns the entities, the schema and the runtime, and the
+   app never runs as a process you control. Read
+   `reference/shapes/platform-hosted.md`, say the shape out loud, and stop.
+   This procedure cannot run here.
+
+A project can look like more than one at a glance — a full-stack framework
+calling a hosted backend, say. Pick by where the composition root and the
+database connection actually live, not by the framework's name on the box,
+and say which file was read and why in one sentence.
+
+**Output block**
+
+    Test mode: <running|narrating>
+    Shape: <(a)|(b)|(c)|(d)|(e)>, <the files that prove it>
+    Shape file read: <reference/shapes/....md>
+
+Done when: the shape is named, its file is read, and — for shape (e) only —
+the reply stops here with that file's refusal, not a plan.
+
+## Step 2 — State report
 
 Change nothing. Read. The answer to every question below is written down
 before any file is created, because every later step branches on it.
@@ -141,26 +203,41 @@ before any file is created, because every later step branches on it.
    command that starts it today. Read it off the project's own manifest and
    its readme, not from the stack's conventions.
 2. **Is there any test runner already?** A test dependency, a config file, a
-   `test` script, a folder named for tests, a CI workflow. An abandoned
-   half-configured runner is common in an AI-built project and is worth
-   reusing rather than replacing.
+   `test` script, a folder named for tests, a CI workflow. If a prior run of
+   this skill already touched this project — an existing seam, an old
+   database script, old model-port files — list it here, named plainly as a
+   previous run's work. It is **inventory only**: nothing it already did
+   counts as having finished any step below, even when the code still works.
+   This procedure always restarts at Step 1 and this state report, no matter
+   what ran on the project before.
 3. **Where does data live?** Which engine, where the connection string comes
    from, whether migrations exist as committed files, and what command
    applies them. If data lives only in a hosted database with no local
-   option, say so now — that is the single biggest cost in this procedure
-   and Step 6 addresses it.
-4. **Where is the model called?** Search the whole project for the provider's
-   package name and for the call itself. Write down every call site. A model
-   call pasted inline in a request handler is the normal finding, not a
-   surprise.
+   option, say so now — Step 5 addresses it.
+4. **Where is the model called?** Search the whole project for the
+   provider's package name and for the call itself. Write down every call
+   site. A model call pasted inline in a request handler is the normal
+   finding, not a surprise.
 5. **What outside services does it touch besides the model?** Email, text
    messages, push notifications, payment, file storage, a calendar. List
-   them; Step 4 decides what happens to each.
-6. **What is the one flow this app exists for?** In one sentence, in the
+   them; Step 7 decides what happens to each.
+6. **Is there a login in front of the flow, and what issues the session?** A
+   cookie set by the app's own login route, a token from a hosted auth
+   provider, or no login at all. Name it; Step 6 gets past it.
+7. **Are there committed migration files?** If not, say so now, in these
+   words — it changes what Step 5 can do.
+8. **Is an API key visible in client-side code, or in a committed `.env`?**
+   The same grep that found the model call usually finds this too. If one
+   turns up, report it and say plainly that a key readable by anyone who
+   loads the page, or committed to the repository's history, is a separate
+   problem from testing — point the reader at a guide on checking whether
+   their app leaks secrets or other customers' data, and change nothing
+   about it from inside this procedure.
+9. **What is the one flow this app exists for?** In one sentence, in the
    user's own words, with the person doing it named: "a customer types a
    request and gets a confirmation with a number on it."
-7. **What broke most recently?** The actual last complaint. That flow is
-   almost always the right first test.
+10. **What broke most recently?** The actual last complaint. That flow is
+    almost always the right second test, in Step 9.
 
 Also read, in this order, and quote what you find rather than paraphrasing
 it: the project's own instructions file for an agent if it has one, its
@@ -168,14 +245,14 @@ readme, and its CI workflow.
 
 **Name the hazards you just read, now, in one line each** — do not wait
 until the step that fixes them. The usual four in an AI-built project, all
-of them visible from Step 1's reading alone:
+of them visible from this reading alone:
 
 - A test connection string that **falls back** to the development one (Step
-  6 refuses this).
+  5 refuses this).
 - A rule computed from a **direct clock read** — anything using the hour,
-  the day or "now" to decide an outcome (Step 9).
+  the day or "now" to decide an outcome (Step 11).
 - A model client **created inside a request handler**, so nothing can get
-  between them (Step 4).
+  between them (Step 7).
 - A readme or a CI file that **claims** tests exist when none do. Say the
   document is wrong; never imply the user deleted something.
 
@@ -183,10 +260,13 @@ of them visible from Step 1's reading alone:
 
     Test mode: <running|narrating>
     Stack: <language, package manager, start command>
-    Test runner today: <none | name, config file, command>
+    Test runner today: <none | name, config file, command | previous run's work, listed as inventory>
     Data: <engine, where the URL comes from, migrations yes/no, apply command>
     Model call sites: <file:line, one per line, or "none">
     Other outside services: <list or "none">
+    Login: <none | mechanism, how a test would get a session>
+    Migrations: <files present | none, said plainly>
+    Secrets visible: <none | what and where, reported without fixing it>
     The one flow: <one sentence>
     Last thing that broke: <one sentence>
     Hazards already visible: <one line each, or "none">
@@ -196,73 +276,91 @@ Done when: that block is filled in with no blanks and nothing invented. A
 question you could not answer is written as "could not establish, because
 …", never guessed.
 
-## Step 2 — Decide what the first test will and will not contain
+**Narrating mode stops here.** Clicking through screens to answer the
+questions above is fine with no shell attached. The moment anything past
+this point would need a command that changes something — installing a
+runner, writing a file, starting a database, running a migration — say, in
+these words: "this cannot be completed without a terminal." Hand back this
+filled state-report block as the one artefact the reader has, and name the
+cheapest next step: a browser-based IDE that comes with its own terminal
+(several exist free), or a person who already has one attached to this
+project. Never narrate a mutating command one line at a time for someone to
+paste by hand — a database admin connection string or a migration run is not
+survivable that way for a non-developer, and pretending otherwise wastes
+their time worse than refusing would.
 
-One flow, from Step 1's answer 6. Now draw its edges.
+## Step 3 — One red test on the real flow, today, no refactor
 
-**In the test.** The flow as a person performs it, from the outermost edge
-your code owns to the result that outlasts the request:
+Before anything else is installed or restructured. Pick the flow from Step
+2's answer 9. Call it at whatever already runs this code today — the
+language's own interpreter, `curl` against a running HTTP route, or (only if
+Step 2 already found a configured runner) that runner. Do not add or pin a
+new dependency yet; that is Step 4.
 
-- The real entry point: an HTTP request to the real route, or the real
-  function a button calls. Not an internal helper three layers in.
-- The real validation, the real rules, the real queries.
-- An assertion on something a person could observe: the response the caller
-  gets, and the row that is now in the database. Assert on both; a response
-  that says "saved" while nothing was written is exactly the bug this
-  catches.
+1. **Call the real entry point** — the route, the exported function, or the
+   button a person actually presses — not an internal helper three layers
+   in.
+2. **Assert, or read by eye, two facts**: the response the caller gets, and
+   the row that is now in the database. A response that says "saved" while
+   nothing was written is exactly the bug this catches.
+3. **Run it. See it pass.**
+4. **Break the flow on purpose** — comment out the line that writes the row
+   — and do it again. See it fail, and read what the failure actually says.
+5. **Put the line back.**
 
-**Not in the test.**
-
-- **The model's wording.** Whether the answer is good is a different
-  question, with a different suite, named at the end of this file. This test
-  proves the plumbing around the model works.
-- **Anyone else's network.** No real provider call, no real email sent, no
-  real payment. A test that needs the internet fails for reasons that are
-  not your code.
-- **Pixels.** How a screen looks is a separate tier (Step 10), not part of a
-  flow test.
-- **Every branch of every function.** Those are unit tests, cheap and
-  valuable and not the thing missing today. The flow test is what catches
-  "a change three files away broke the one thing the app is for".
-- **Speed.** How long something takes is a different measurement and a
-  famous source of tests that fail on a slow machine.
-
-**One assertion rule.** Assert on observable state — the response, the
-stored row, what the screen shows. The one legitimate exception is asserting
-that the fake was asked the right thing: that the model was given the
-customer's actual text, at the expected temperature, once and not twice.
-That is a real behaviour of your code, and Step 5's fake records it for
-exactly this.
+This is the first and only reason to touch production code before this
+point: never. Nothing about the app changes in this step — only the fact
+that someone has now watched its one real flow succeed and then fail on
+purpose.
 
 **Output block**
 
     Test mode: <running|narrating>
     Flow under test: <one sentence>
     Entry point: <the real route or function>
-    Assertions: <the response fact> and <the stored row fact>
-    Explicitly out: <what this test will not cover>
+    Pass: <what was seen — response + stored row>
+    Fail: <what was seen after breaking it on purpose, quoted or described>
 
-Done when: the user agrees that if this test passes, the flow works, and
-that if the flow breaks, this test fails.
+Done when: the user has watched this project's own real flow succeed once
+and fail once, with nothing installed and nothing refactored.
 
-## Step 3 — Make a suite exist, and watch it go green
+## Step 4 — Name and pin the runner, concretely, per shape
 
-Before anything hard. A reader with no tests needs to see the machinery run
-once on something that cannot fail for an interesting reason.
+Now make it durable. The step before this proved the flow can go red and
+green by hand; this step gives that the same machinery every later test
+reuses.
 
-1. Install the runner for your language — the one your stack's community
-   actually uses, and the one already half-configured in the project if Step
-   1 found one. Pin the exact version; no range.
-2. Create the test folder and one file in it with one test that asserts
-   something trivially true.
-3. Add one script to the project's manifest, named `test`, that runs the
-   runner. From here on, `test` is the only command anyone types. Every
+1. **Install the runner named for your shape, not "the community."**
+
+   | Shape | Runner | Proven on |
+   |---|---|---|
+   | (a) Node/TS server | Vitest, or Node's own built-in `node --test` | Vitest: `gatekeeper`, `chillist-be`. Node test runner: `plumberg`'s server unit tier. |
+   | (a) a different language | the language's standard test tool (`pytest`, `go test`, `cargo test`, …) | unproven — walk before claiming |
+   | (b) browser on a hosted backend | Vitest for logic, Playwright for anything that must run in a real browser | Playwright: this site, `coyote`. Vitest here: unproven — walk before claiming. |
+   | (c) full-stack framework | whatever (a) or (b) above resolves to, per where the call under test actually runs | unproven — walk before claiming |
+   | (d) phone app | `flutter test` (Flutter), or whatever `reference/shapes/phone-app.md` names for your toolkit | `flutter test`: `plumberg`. Expo/React Native tier 1: see that file. |
+
+   If none of these match, say so and name the one your stack's own
+   documentation recommends — but say it is unverified rather than stating it
+   as settled.
+2. **Pin the exact version; no range.** A reader on an AI-scaffolded project
+   commonly hits an immediate peer-dependency conflict here — a runner's
+   newer major version requiring a `@types/node` (or similar peer) range
+   older than what the scaffold shipped. Fix it by pinning that peer
+   dependency too, to the version that satisfies the runner and matches the
+   runtime actually installed, and move on; this is a reason to fix the peer
+   range, never a reason to use a version range for the runner itself.
+3. **Create the test folder and one file in it with one test that asserts
+   something trivially true.** Not the real flow yet — that already ran by
+   hand in Step 3.
+4. **Add one script to the project's manifest, named `test`, that runs the
+   runner.** From here on, `test` is the only command anyone types. Every
    later step changes what that one command does, never what it is called.
-4. Run it. Watch it pass.
-5. Now break it on purpose — change the assertion to something false — and
-   run it again. Watch it fail, and read the failure. A reader who has never
+5. **Run it. Watch it pass.**
+6. **Break it on purpose — change the assertion to something false — and run
+   it again.** Watch it fail, and read the failure. A reader who has never
    seen a test fail does not yet know what the output means.
-6. Put it back.
+7. **Put it back.**
 
 **Output block**
 
@@ -273,26 +371,138 @@ once on something that cannot fail for an interesting reason.
     Fail output: <the same line when it failed, quoted>
 
 Done when: the user has seen their own project print a passing run and a
-failing run, and knows which line of output to look at.
+failing run through the runner that now owns `test`, and knows which line of
+output to look at.
 
-## Step 4 — Open one seam, so one thing can be swapped
+## Step 5 — A real disposable database, with a refusal that actually refuses
+
+Read `reference/disposable-database.md` for the full lifecycle script,
+including the guards that run before any truncate, drop or create-database
+call — on the connection's host, that it differs from `DATABASE_URL`, and
+that the database's own name carries the suite's prefix — so a reader with
+one hosted database cannot wipe it by accident. `TEST_DB_ALLOW_REMOTE=1` is
+the explicit, named override for a host that genuinely is disposable. Those
+guards are already shipped and are not touched by this version; what this
+step adds is where to go when Step 2 found something other than a plain
+local server database:
+
+- **No database engine at all — a flat file, no connection string, no
+  migrations.** This is not the SQLite variant covered in
+  `disposable-database.md` (SQLite is still an engine). If Step 1 named
+  shape (a) and Step 2 found a flat file instead of any engine, read that
+  shape's own "No engine at all" section in
+  `reference/shapes/server-with-own-db.md` — the lifecycle below still
+  applies in spirit, with every step that mentions an engine read as
+  vacuously satisfied.
+- **Shape (b), a hosted backend (Supabase/Firebase).** The real route is the
+  platform's own local stack, named plainly with the download it implies —
+  see `reference/shapes/browser-on-hosted-backend.md` and
+  `disposable-database.md`'s Supabase variant. If Docker is not available on
+  the reader's machine, that shape file says so and names the install; the
+  suite is never pointed at the hosted database as a substitute.
+- **No committed migrations at all**, in any shape. The step stops here and
+  says the schema must be exported first — `disposable-database.md` names
+  the one command per engine that does it. Guessing a schema instead of
+  exporting the real one is not an option this skill takes.
+
+Never fake the database. The schema, the constraints, the transactions and
+the queries are among the most likely things to be wrong in an AI-built app,
+and they are precisely the things a fake database cannot be wrong about.
+Replacing it with an in-memory stand-in deletes the test's ability to find
+the bug you have.
+
+**Output block**
+
+    Test mode: <running|narrating>
+    Engine: <name and version, matching production, or "none — flat file" or "exported from hosted">
+    Test connection variable: <name, or "not applicable">
+    Database name scheme: <per-checkout | per-run>
+    Lifecycle script: <path>
+    First line of a run: <the database name line, quoted — see Step 10 for why this needs --reporter=verbose under Vitest's default reporter>
+    Suite: <the runner's summary line, quoted>
+
+Done when: a run creates its own database (or its own file, or its own
+exported-schema instance), prints its name, passes, and it is gone
+afterwards — and a second run started while the first is still going does
+not touch the first one's data.
+
+## Step 6 — Get past the login
+
+If Step 2 found no login, write "no login" and move on. Otherwise, decide in
+writing how the test obtains a session, and it is this, by default:
+
+**A seeded user, plus a real session, through the app's own login or token
+mint.** Create a real test user through whatever path the app itself uses
+to create one (its signup route, its admin command, a seed script that calls
+the same code production calls), then obtain a real session the way a real
+person would — the real login request, or the real token-mint endpoint. The
+test then carries that session like any logged-in caller. Nothing about
+login is faked; the thing under test is the flow behind the login, and a
+real login proves the gate itself still works.
+
+**Faking the auth client itself is forbidden.** It is tempting precisely
+because login is the thing most likely to block a test, which is exactly
+why it must not be the fake: spending the one allowed fake (rule 2) on
+login hides the one bug a non-developer is most likely to actually hit — a
+real login failure — behind a suite that reports green.
+
+**The one documented exception.** Minting a real session is not proven to
+work on every hosted auth provider. Where Step 1's shape file states the
+condition that licenses it — today, only
+`reference/shapes/browser-on-hosted-backend.md`, for a provider where a real
+session genuinely could not be minted — a signed test cookie behind one
+named environment flag is the escape hatch, with the one rule that makes it
+safe: that flag is read in exactly one place, and it must never be set
+outside the disposable test environment. Read that file before reaching for
+it; it is not a general-purpose shortcut for a login that is merely
+inconvenient to seed.
+
+**Where neither applies.** If seeding a real user is genuinely impossible
+on this platform and the shape file's escape hatch does not cover it either,
+say so plainly: this path is unproven — walk it before claiming it works,
+and the flow stays untested past the login gate until it is walked.
+
+**Output block**
+
+    Test mode: <running|narrating>
+    Login: <none | mechanism>
+    Route to a test session: <seeded user + real login/token mint | the named escape hatch, and why it was needed | unproven — not yet walked>
+    Suite after this: <the Step 3 flow test, now running as a logged-in caller>
+
+Done when: the Step 3 flow test runs as a real logged-in person and still
+goes red when the flow breaks.
+
+## Step 7 — Open one seam, shaped to the project
 
 A test can only replace something the code was built to accept. Today the
-model call is probably created where it is used, and nothing can get between
-them. That is the gap to close, and the shape to close it with is a plain
-object — not a framework, not a container, not a global.
+model call is probably created where it is used, and nothing can get
+between them. That is the gap to close, and the shape to close it with is a
+plain object — not a framework, not a container, not a global — **but what
+that object is attached to is shape-specific**, and the exact recipe for
+your shape lives in the file you read at Step 1:
 
-**The shape.** One type listing everything the app reaches outside itself,
-one function that takes it and builds the app:
+- **(a) server with its own database** — a single `AppDeps` object, passed
+  into one `buildApp(deps)` function that composes the real router. The
+  worked example below is this shape.
+- **(c) full-stack framework** — a module-scope container built once, or a
+  per-request factory, wherever the framework's own entry points
+  (`route.ts`, a server action, a loader) can reach it; there is no single
+  `buildApp` to find, because the framework owns composition. See
+  `reference/shapes/fullstack-framework.md`.
+- **(b) browser on a hosted backend** — an injected client module, because
+  the "handler" is a component or an Edge Function rather than a server
+  route. See `reference/shapes/browser-on-hosted-backend.md`.
+
+**The shape, worked for (a):**
 
 ```ts
 // src/deps.ts
 export type AppDeps = {
-  /** The database handle. Always real — see Step 6. */
+  /** The database handle. Always real — see Step 5. */
   db: Database;
-  /** The one faked thing — see Step 5. */
+  /** The one faked thing — see Step 8. */
   ai: AiClient;
-  /** Reads the current time. Tests pass a fixed instant — see Step 9. */
+  /** Reads the current time. Tests pass a fixed instant — see Step 11. */
   now?: () => Date;
   /** Sends a message to a person. Tests pass a recorder. */
   notifier?: Notifier;
@@ -302,7 +512,7 @@ export type AppDeps = {
 export function buildApp(deps: AppDeps) { /* routes, handlers, rules */ }
 ```
 
-Five rules, and the whole value is in them:
+Five rules, and the whole value is in them, for every shape:
 
 1. **Production composes the real ones, once, in the entry file.** The
    factory that builds a real client never has a code path that builds a
@@ -313,9 +523,9 @@ Five rules, and the whole value is in them:
    reads for itself. If a test has to reach inside a module to replace
    something, the seam is missing — add the field, do not reach in.
 3. **Optional fields get a documented production default and a documented
-   test substitute.** `buildApp` fills what a test left out with something
-   safe and silent, so a test that does not care about notifications does
-   not have to mention them.
+   test substitute.** The composition function fills what a test left out
+   with something safe and silent, so a test that does not care about
+   notifications does not have to mention them.
 4. **A capability that is absent behaves honestly.** If the model client is
    not provided at all, the route that needs it answers "unavailable" — it
    does not pretend to work. That makes "this route touches no model" a
@@ -330,7 +540,8 @@ else changes in this step. Run the suite; it still passes.
 **Output block**
 
     Test mode: <running|narrating>
-    Seam file: <path to the deps type>
+    Seam shape: <AppDeps object | module-scope container | injected client module>
+    Seam file: <path>
     Fields: <one line each, with its production default>
     Call sites moved: <file:line, one per line>
     Suite after this change: <the runner's summary line, quoted>
@@ -338,51 +549,42 @@ else changes in this step. Run the suite; it still passes.
 Done when: the app still runs, the suite still passes, and no handler
 creates its own model client.
 
-## Step 5 — Fake exactly one thing: the model
+## Step 8 — Fake exactly one outside call: the model
 
-Read `reference/model-port.md` for the full code of all three files. The
-rules it implements:
+Read `reference/model-port.md` for the full code of both ports. It ships
+two, and the skill picks whichever matches the call the app already
+makes — it never tells you to migrate the app from one to the other:
 
-- **One narrow interface, one method**, shaped like a structured call: in
-  goes a system prompt, a user prompt, and a schema for the answer; out
-  comes an object of that shape. No free-form chat method. A port with a
-  `chat()` on it cannot be scripted, because its answer has no shape.
-- **The schema is a plain JSON schema**, written by hand through the model
-  SDK's own schema helper — not a validation-library object handed straight
-  to the model call. Providers require an object at the schema root and some
-  validation libraries omit it, which fails at the provider with a confusing
-  message about a missing field.
+- **The `ai`-package port**, a structured call (`generateObject`-shaped): in
+  goes a system prompt, a user prompt and a schema for the answer; out comes
+  an object of that shape. Proven on `gatekeeper`.
+- **The hand-rolled `fetch` port**, for a call with no natural schema — a
+  free-text answer, such as "summarise this list." Proven on `plumberg`'s
+  transcriber. The fake's scripted answer is a plain string, pinned ahead of
+  time; the test asserts on that exact pinned string, never on a live
+  model's actual wording.
+
+Both share the same four rules:
+
+- **One narrow interface, one method.** No open-ended chat method — an
+  answer with no declared shape cannot be scripted.
 - **The real client sets the boring defaults**: temperature at zero and a
-  few retries, both overridable per call. Zero temperature is not what makes
-  the test deterministic — the fake is — but it makes production's own
-  behaviour repeatable, which is worth having anyway.
+  few retries, both overridable per call.
 - **The fake is scripted by the test, in call order**, and records every
   request it was given so the test can assert what was asked.
-- **An unscripted call throws.** This is the single most important line in
-  the file. A fake that returns a plausible default when nobody scripted an
-  answer turns a missing script into a passing test, and the test then
-  proves nothing while looking green forever. The error names which call it
-  was and what the call was for.
-- **A separately spawned process gets a script file.** When the code under
-  test runs as its own process, it shares no memory with the test, so the
-  queue cannot be pushed into it. The fake then reads its script from a JSON
-  file whose path comes from config, and appends every call it served to a
-  log file beside it, so the test can read back what was asked.
+- **An unscripted call throws.** A fake that returns a plausible default
+  when nobody scripted an answer turns a missing script into a passing test
+  that proves nothing while looking green forever.
 
 Then write the test that proves the seam: call the flow with one scripted
 answer, assert the stored result matches it, and assert the fake was given
 the user's real text. Then write a second test with **no** answer scripted
-and assert the call throws — that is the test that keeps rule five alive
-after someone "helpfully" gives the fake a default.
-
-A hand-written HTTP client instead of a model SDK is equally fine. The
-real-and-fake pair behind one interface is the part that matters; the
-library is not.
+and assert the call throws.
 
 **Output block**
 
     Test mode: <running|narrating>
-    Port: <path> — <method signature>
+    Port: <ai-SDK generateObject | hand-rolled fetch> — <path> — <method signature>
     Real client: <path> — <provider, temperature, retries>
     Fake: <path> — throws on unscripted call: yes
     Tests added: <names>
@@ -391,119 +593,36 @@ library is not.
 Done when: the flow test passes with a scripted answer, and the unscripted
 call test proves the fake refuses to guess.
 
-## Step 6 — Give every run its own real database
+## Step 9 — Add the failure case, and the revert-check
 
-Read `reference/disposable-database.md` for the full lifecycle script,
-including the variant for a project whose database is a single file. That
-file also carries three guards that run before any truncate, drop or
-create-database call — on the connection's host, that it differs from
-`DATABASE_URL`, and that the database's own name carries the suite's
-prefix — so a reader with one hosted database cannot wipe it by accident;
-`TEST_DB_ALLOW_REMOTE=1` is the explicit, named override for a host that
-genuinely is disposable.
+Two things this suite does not have yet, both missing from most AI-built
+projects' first tests:
 
-Never fake the database. The schema, the constraints, the transactions and
-the queries are among the most likely things to be wrong in an AI-built app,
-and they are precisely the things a fake database cannot be wrong about.
-Replacing it with an in-memory stand-in deletes the test's ability to find
-the bug you have.
-
-The lifecycle, run by the suite itself, every time:
-
-1. **Refuse to start without an explicit test connection string.** No
-   falling back to the development one. These tests empty tables; pointing
-   them at real data must not be possible by accident. The error names the
-   variable and where to set it.
-2. **Drop a database of this run's own name, if one is there.** A run killed
-   half way leaves exactly one behind, and the next run removes it before
-   doing anything else. Terminate other sessions connected to it in the same
-   statement, or a connection left by that killed run blocks the drop
-   forever.
-3. **Create it.**
-4. **Apply the committed migrations** — the real ones, the same files
-   production uses. Not a schema dumped from somewhere; the migrations are
-   part of what is under test.
-5. **Run the tests** with the connection string pointing at that database,
-   and print its name as the first line of the run so the reader can see
-   which database their results came from.
-6. **Drop it again, pass or fail.**
-
-**Naming, and why it matters.** Two good answers, pick one:
-
-- **One name per checkout**, derived from the checkout's own path, so two
-  copies of the project on one machine can never compute the same name. A
-  killed run leaves exactly one leftover and the next run overwrites it.
-  This is the right default when a person works from more than one copy of
-  the repository at a time.
-- **A unique name per run** (a timestamp and a few random characters),
-  dropped by the run's own teardown, plus a sweep at the start of the next
-  run for anything of that shape older than an hour. The right default for a
-  single checkout.
-
-What not to do on day one: a template database cloned per test file. It is a
-real technique and it is how a large suite stays fast, but it is a lot of
-database machinery for a project whose first test was written this week.
-Come back to it when the suite is slow enough that you can name the number
-of seconds it costs.
-
-**Between tests.** Empty every table between test files. While the suite is
-small, run test files one at a time; a suite of ten files does not need
-parallelism and parallel files sharing one database is Trap 3 in
-`reference/traps.md`.
+1. **One denial test beside the happy path.** Another person's row, the
+   wrong role, a rejected input — using the real text or row from Step 2's
+   "what broke most recently" answer where one exists, not invented tidy
+   data. Invented data is tidy by construction and tends to pass even when
+   the real shape of a real complaint would not.
+2. **The revert-check.** Copy the current code into a worktree at the commit
+   before this suite's changes started, run the new tests there, and show
+   them fail. A new test that passes on both the old code and the new code
+   proves nothing about what it claims to protect — it is decoration, not a
+   test.
 
 **Output block**
 
     Test mode: <running|narrating>
-    Engine: <name and version, matching production>
-    Test connection variable: <name>
-    Database name scheme: <per-checkout | per-run>
-    Lifecycle script: <path>
-    First line of a run: <the database name line, quoted>
-    Suite: <the runner's summary line, quoted>
+    Denial test: <name, and the real complaint it is based on, or "none available — said so, not invented">
+    Suite with denial test: <the runner's summary line, quoted>
+    Revert-check worktree: <path or branch>
+    Suite there: <failure output, quoted — the proof these tests actually catch the regression>
 
-Done when: a run creates its own database, prints its name, passes, and the
-database is gone afterwards — and a second run started while the first is
-still going does not touch the first one's data.
+Done when: the denial test passes on today's code and the whole new set
+fails, visibly, against the code as it stood before this session started.
 
-## Step 7 — Write the first end-to-end test, failing first
+## Step 10 — Make the run unable to lie
 
-Now the real one, on the flow from Step 2.
-
-1. **Write the assertion before the test passes.** Write the whole test and
-   run it. If it passes on the first run, be suspicious: either the flow
-   already works and the test proves nothing new yet, or the test is
-   asserting something that cannot fail.
-2. **Prove it can fail.** Break the flow deliberately — comment out the line
-   that writes the row — and run again. The test must fail, and its failure
-   message must name what was missing. Put the line back. A test nobody has
-   seen fail is not yet a test.
-3. **Drive it from the outside.** Build the app with the real database and
-   the fake model client through `buildApp`, send the real request, read the
-   real response, then query the database directly and assert on the row.
-4. **Keep the flow's own data out of other tests.** One test, its own rows,
-   created by itself with names that could not collide (a per-test prefix is
-   enough).
-5. **Name the test after the flow in a person's words**, not after the
-   function it calls. `a customer request is stored with a confirmation
-   number` survives a refactor; `handleSubmit returns 201` does not.
-
-Then do it once more for the flow that broke most recently, from Step 1's
-answer 7. Two flow tests is the point at which the suite starts paying.
-
-**Output block**
-
-    Test mode: <running|narrating>
-    Test file: <path>
-    Test name: <the sentence>
-    Proof it can fail: <what was broken, and the failure message, quoted>
-    Suite: <the runner's summary line, quoted>
-
-Done when: the test passes with the flow intact, fails with the flow broken,
-and the user has seen both.
-
-## Step 8 — Start the run so it cannot lie
-
-One command. `test`, from Step 3. What it has to do now:
+One command. `test`, from Step 4. What it has to do now:
 
 - **Start its own server, and only talk to that one.** If the suite boots the
   app over HTTP, it must never attach to a server that was already running.
@@ -526,17 +645,24 @@ One command. `test`, from Step 3. What it has to do now:
   the suite — the hand-typed command as well as any git hook — and a refusal
   message that names the other run. A lock only the hook takes is no lock.
 - **Print, as the first lines of the run**, the database it created and the
-  port it bound. Those two lines are how a reader tells a real pass from
-  Trap 1.
+  port it bound — **and make sure they are actually visible.** Under
+  Vitest's default reporter, a passing test's own `console.log` is swallowed
+  entirely; it only surfaces on failure or with `--reporter=verbose`. Either
+  print those two lines to **stderr** (visible under the default reporter in
+  every case), or say plainly in the project's own test instructions that
+  `--reporter=verbose` is required and why — a reader who adds the print and
+  sees nothing under the default reporter has not failed the instruction;
+  the instruction, unqualified, failed them.
 
-Then read `reference/traps.md` with the user, once, properly. It carries
-five failure modes with the symptom first:
+Then read `reference/traps.md` with the user, once, properly. It carries six
+failure modes with the symptom first:
 
 1. The run attached to a server something else started.
 2. Two copies of the project collided on one port or one database.
 3. A test that passes alone and fails in a full run.
 4. A test that fails at a particular time of day.
 5. A native build breaking a run that changed no code.
+6. The suite never executes the production entry point.
 
 A reader who hits one of these without recognising it concludes that testing
 does not work. That is the whole reason this file ships with that reference.
@@ -549,13 +675,13 @@ does not work. That is the whole reason this file ships with that reference.
     Port scheme: <derived from checkout | not applicable>
     Reuses an existing server: no
     Lock: <path, or "not needed — the suite starts nothing shared">
-    First lines of a run: <quoted>
+    First lines of a run: <quoted, and how they are made visible — stderr, or --reporter=verbose stated plainly>
 
 Done when: the command passes from a cold machine, and a second run started
 while the first is going either fails immediately with a clear reason or
 runs completely independently — never quietly joins it.
 
-## Step 9 — The clock
+## Step 11 — The clock, and a guard for a reader with no ESLint
 
 One rule, and it is the cause of Trap 4:
 
@@ -563,14 +689,14 @@ One rule, and it is the cause of Trap 4:
 fixed instant. No test reads the real clock.**
 
 `reference/clock-and-time.md` carries the enforcement: the lint rule that
-bans a bare current-time read across the whole test tree, the one sanctioned
-module where a genuinely uninjectable time read is allowed to live, and how
-to migrate a project that already has hundreds of them. Read it when writing
-or fixing any test that touches a date, and when a test fails on one machine
-and passes on another.
+bans a bare current-time read across the whole test tree for a JavaScript
+project, a plain `grep`-based CI guard with the same effect for a reader who
+has no ESLint at all (or whose language has no ESLint equivalent), the one
+sanctioned module where a genuinely uninjectable time read is allowed to
+live, and how to migrate a project that already has hundreds of them.
 
-Two things from it that belong here, because they are the ones a reader gets
-wrong:
+Two things from it that belong here, because they are the ones a reader
+gets wrong:
 
 - The guard covers the **whole** test tree, not the folder where the problem
   was found. A helper one folder outside the checked area that reads the
@@ -588,56 +714,29 @@ wrong:
     Test mode: <running|narrating>
     Clock injected as: <field name on the deps type>
     Fixed instant helper: <path>
-    Guard: <lint rule in place: yes/no, scope>
+    Guard: <ESLint rule | grep-based CI guard>, scope: <whole test tree | not yet — say so>
     Sanctioned exceptions: <count, and the file they live in>
 
 Done when: no test reads the current time, and the suite's pass count does
 not change when the machine's clock is moved years in either direction.
 
-## Step 10 — If there is a phone app too
+## Step 12 — Phone app, if there is one
 
-Short and honest. Read `reference/phone-app.md` before doing any of it.
+If Step 1 did not name shape (d), write "not applicable" and move on.
 
-The same two ideas carry over unchanged: a **real** local data layer, and
-**one** faked outside call. What changes is that there are three tiers
-instead of one, and that the tool for the top tier depends on your toolkit
-and is not portable between them.
+Otherwise, read `reference/phone-app.md` now — `reference/shapes/phone-app.md`
+from Step 1 only told you which shape this is; this file carries the
+concrete tier-1/tier-2/tier-3 commands, per toolkit, including the Maestro
+flow syntax and the Expo Go versus standalone-build distinction. The same
+two ideas carry over unchanged from every step above: a real local data
+layer, and exactly one faked outside call.
 
-1. **Logic and screen tests on the computer**, no device involved. This is
-   where most of the value is and where the two ideas above apply exactly as
-   on the server. Run the data layer for real — the same embedded engine the
-   app ships with — not against a stand-in.
-2. **A screenshot tier**, if your toolkit has one: an image per screen,
-   compared pixel for pixel against a committed copy. Worth its cost
-   specifically for a layout that must work in two text directions, where a
-   change that looks fine in one language silently breaks the other.
-3. **A device tier**, driving the real app on an emulator or a real phone.
-   The tool is toolkit-specific: one for a Dart/Flutter app, a different one
-   for a React Native or Expo app. Pick the one for your stack;
-   `reference/phone-app.md` names both and what each flow file actually
-   looks like. Do not copy the other one's shape.
-
-**What no automated tier catches, stated plainly** — this is the part most
-skills leave out:
-
-- Whether a camera, microphone or sensor behaves like the real thing. A
-  simulator's camera is a picture of a camera.
-- Whether a push notification actually arrives on a real phone.
-- How the app behaves on a real radio going away — airplane mode, a lift, a
-  tunnel — as opposed to a mocked offline flag.
-- How it behaves during store review, on hardware and an account you do not
-  control.
-- Whether a person can find the button. A screen can be present, correct and
-  unusable.
-
-The honest consequence: a mature suite still keeps one hands-on pass before
-a release — an ordered, written walk through every role on a real device, in
-every language the app ships, by a person. Not because the automated tiers
-are weak, but because features kept passing every check and then breaking in
-the operator's hands: a missing button, a screen nobody opened in that role,
-a flow that worked in one language and not the other. Write that walk down
-as a numbered list in the repository and keep it; a release checklist that
-lives in someone's memory is not one.
+**What no automated tier catches, stated plainly to the user** — a camera,
+microphone or sensor behaving like the real thing; whether a push
+notification actually arrives; a real radio going away; store-review
+behaviour; whether a person can find the button. The honest consequence: a
+mature suite still keeps one hands-on, written, numbered walk before every
+release, on a real device, in every language the app ships.
 
 **Output block**
 
@@ -652,7 +751,7 @@ Done when: tier 1 runs and passes on the user's machine, and the user can
 say in their own words which of the five unprovable things above applies to
 their app.
 
-## Step 11 — Hand back
+## Step 13 — Hand back
 
 State, in plain words:
 
@@ -661,35 +760,81 @@ State, in plain words:
 - The one thing that is faked, and the one place it is swapped.
 - The database the run creates and drops, and the variable that points at
   it.
-- What is deliberately not covered yet, and which of Step 2's exclusions
-  were deliberate.
-- The next two flows worth a test, in order, with the reason.
+- How the test gets past login, if there is one.
+- What is deliberately not covered yet.
+- The one thing the reader must still do by hand — a secret to set, a
+  payment plan to choose, a device to unlock — named specifically, not as a
+  generic "configure your environment."
 
-Then one sentence on the suite that is **not** this one: whether the model's
-answers are any good is a separate question, with its own tests, its own
-config, its own command, run by hand against the real provider with real
+Then write the scenario registry — the one artefact this whole procedure
+produces that outlives the session. One new file, `docs/testing/scenarios.md`
+(or wherever this project already keeps test documentation), one line per
+flow:
+
+    | id | flow | test file |
+    |---|---|---|
+    | s01 | a customer signs up and adds an item | test/flow/signup-and-add-item.test.ts |
+    | s02 | <the second flow from Step 9> | <its test file> |
+
+The rule that keeps the registry honest, stated once in the file itself: the
+test file's own name (or its top-level `describe` block) carries the
+matching id, and a test without a registry entry — or an entry without a
+test — is drift, fixed in the same change that finds it. Seed the file with
+the flows covered today, plus the next two worth a test, named in order with
+the reason each one matters.
+
+Then one more sentence, on the suite that is **not** this one: whether the
+model's answers are any good is a separate question, with its own tests, its
+own config, its own command, run by hand against the real provider with real
 credentials, and never part of this suite or of CI. Mixing the two produces
-a run that fails because a prompt got worse, which teaches a team to ignore
-a red run. Keep them apart from the first day; name the distinction now,
-build it later.
+a run that fails because a prompt got worse, which teaches a team to ignore a
+red run. Keep them apart from the first day; name the distinction now, build
+it later.
 
 ## Reference
 
-- `reference/model-port.md` — the interface, the real client, and the
-  scripted fake, in full, with the two tests that keep them honest.
+- `reference/shapes/server-with-own-db.md`,
+  `reference/shapes/browser-on-hosted-backend.md`,
+  `reference/shapes/fullstack-framework.md`,
+  `reference/shapes/phone-app.md`,
+  `reference/shapes/platform-hosted.md` — Step 1's five shape files:
+  detection, composition root, database engine, login mechanism, and where
+  the model call lives, per shape.
+- `reference/model-port.md` — both interfaces, both real clients, and both
+  scripted fakes, in full, with the tests that keep them honest.
 - `reference/disposable-database.md` — the create/migrate/run/drop
-  lifecycle, both naming schemes, the single-file-database variant, and the
-  refusals.
-- `reference/clock-and-time.md` — the clock rule, the lint guard, the one
-  sanctioned exception module, and the migration recipe for a project that
-  already has hundreds of real-clock reads.
-- `reference/traps.md` — five failure modes, symptom first: a reused server,
+  lifecycle, both naming schemes, the single-file-database variant, the
+  Supabase local-stack path, the no-committed-migrations refusal, and the
+  three guards against a reader's one hosted database.
+- `reference/clock-and-time.md` — the clock rule, the ESLint guard, the
+  grep-based CI guard for a reader with no ESLint, the one sanctioned
+  exception module, and the migration recipe for a project that already has
+  hundreds of real-clock reads.
+- `reference/traps.md` — six failure modes, symptom first: a reused server,
   a port or database collision between copies of the project, a test that
   passes alone and fails in a full run, a test that fails at a particular
-  time of day, and a native build breaking a run that changed no code.
-- `reference/phone-app.md` — the three tiers, the two toolkit-specific device
-  tools, and the honest limits.
+  time of day, a native build breaking a run that changed no code, and a
+  suite that never runs the production entry point.
+- `reference/phone-app.md` — the three tiers, the two toolkit-specific
+  device tools with their concrete commands, and the honest limits.
 
 ## Changelog
 
 - 2026-11-26: first public version.
+- 2026-12-03: v2. Thirteen steps instead of eleven, reordered so the first
+  real red test on the project's own flow comes right after the state
+  report, before any runner is installed or any production code is
+  refactored. Step 1 now names one of five project shapes and reads a
+  dedicated reference file for it before anything else runs, refusing
+  outright for a platform-hosted app. A new login step gives one default
+  route — a real seeded session, never a faked auth client — with a
+  documented, narrowly-scoped escape hatch for a hosted auth provider where
+  minting a real session is not proven to work. The model-port reference now
+  ships a second, hand-rolled `fetch` port alongside the `ai`-package one,
+  for a call with no natural schema. The database reference adds the
+  Supabase local-stack path, a refusal for a project with no committed
+  migrations, and a fix for Vitest's default reporter swallowing a passing
+  run's own printed lines. The traps reference gains a sixth trap: a suite
+  that never executes the production entry point. Every stack claim in this
+  release is marked either proven, with the project it was proven on named,
+  or "unproven — walk before claiming," with no claim left unmarked.

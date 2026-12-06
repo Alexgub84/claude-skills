@@ -9,12 +9,13 @@ Three Claude Code skills, published by [Hand in Hand AI](https://handinhandai.co
 - **test-an-ai-built-app** — putting a working test suite on an app that was
   built with AI and now breaks whenever it is touched.
 
-Both are rewrites of real, working procedures, generalized so they carry
-no client name, account, product, or machine-specific path. Each
+All three are rewrites of real, working procedures, generalized so they
+carry no client name, account, product, or machine-specific path. Each
 `SKILL.md` opens with the date it was last walked against the real
-console and a note that consoles change — if a step doesn't match what
-you see, [open an issue](https://github.com/Alexgub84/claude-skills/issues)
-in this repo.
+console (or codebase) and a note that consoles and codebases change — if a
+step doesn't match what you see,
+[open an issue](https://github.com/Alexgub84/claude-skills/issues) in this
+repo.
 
 ## Download
 
@@ -80,22 +81,28 @@ Then install either or both skills from the marketplace it adds.
   with example `curl` commands (`api-checks.md`).
 
 - `skills/test-an-ai-built-app/SKILL.md` — for a project with no tests at
-  all. It reads the project's real state first (stack, any existing test
-  runner, where the database is, where the model is called), then runs a
-  fixed order: make a suite exist and watch it go green, open one dependency
-  seam, fake exactly one thing — the model call — behind a real client and a
-  scripted fake that throws on an unscripted call, give every run its own
-  real disposable database created and dropped by the run, write the first
-  end-to-end test on one real flow, and start the run so it cannot lie. It
-  needs no browser; with a shell attached it runs the commands, otherwise it
-  narrates them one at a time. Its `reference/` folder carries the model port
-  with its real client and scripted fake in full (`model-port.md`), the
-  database create/migrate/run/drop lifecycle and both naming schemes
-  (`disposable-database.md`), the clock rule with its lint guard and single
-  sanctioned exception module (`clock-and-time.md`), five failure modes that
-  make a run look green while proving nothing (`traps.md`), and the three
-  phone-app tiers with an honest account of what no automated tier catches
-  (`phone-app.md`).
+  all. It first names which of five project shapes the app is — a server
+  with its own database, a browser app on a hosted backend, a full-stack
+  framework, a phone app, or a platform-hosted app with no local runtime,
+  which it refuses outright — then runs a fixed, thirteen-step order: state
+  the project's real condition, write one red test on the real flow before
+  any refactor, pin a runner, stand up a real disposable database that is
+  never faked, get past login with a real seeded session, open one seam,
+  fake exactly one outside call — the model, via either an ai-SDK port or a
+  hand-rolled fetch port — add the failure case and a revert check, make
+  the run unable to lie, inject the clock, cover a phone app if there is
+  one, and hand back with a written scenario registry. It needs no browser;
+  with a shell attached it runs the commands, otherwise it gathers what it
+  can by looking and says plainly where that stops. Its `reference/` folder
+  carries the five shape files under `shapes/` (detection, composition
+  root, database engine, login mechanism and model-call location, per
+  shape), both model ports in full (`model-port.md`), the database
+  create/migrate/run/drop lifecycle with both naming schemes and the
+  Supabase local-stack path (`disposable-database.md`), the clock rule with
+  its lint guard and grep-based CI guard (`clock-and-time.md`), six failure
+  modes that make a run look green while proving nothing (`traps.md`), and
+  the three phone-app tiers with the concrete per-toolkit commands and an
+  honest account of what no automated tier catches (`phone-app.md`).
 
 All three skills are valid against the open [Agent Skills
 specification](https://agentskills.io/specification) (read live on
