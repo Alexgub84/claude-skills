@@ -50,6 +50,17 @@ database tools change; this file does not promise to keep up. If a step no
 longer matches what you see, open an issue:
 https://github.com/Alexgub84/claude-skills/issues
 
+## What this version knows and does not
+
+It has been run on two small apps built for its own dry runs, and on one
+mature Next.js project with a large existing test suite. On that mature
+project it found no bug the existing suite missed, and 10 of its 13 steps
+needed adapting to fit. Its proven value so far is the sabotage check:
+break one line, watch the app still claim success, watch the real row
+count catch it anyway. The phone-app and hosted-backend shapes are mostly
+unwalked. It gets better after every project it runs on — tell the author
+what did not fit.
+
 ## Who this is for, and what it costs
 
 An app that works. Nobody wrote a test for it. Every change fixes one thing
