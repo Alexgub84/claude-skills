@@ -232,3 +232,29 @@ WABA
 What's
 WhatsApp
 ZIP
+
+# --- metrics/ (added 2026-12-07): the traffic-sample record. Only field
+# --- names, ISO dates and plain integers from the GitHub traffic API; no
+# --- client, account, person or private path.
+traffic.jsonl
+metrics/traffic.jsonl
+sampled
+clone
+clones
+view
+views
+referrer
+referrers
+note
+127
+59
+14
+Taken
+Everything
+Field
+Meaning
+Report
+Updates
+/traffic/clones
+/traffic/views
+/traffic/popular/referrers
