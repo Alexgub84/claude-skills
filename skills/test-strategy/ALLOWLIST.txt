@@ -1,0 +1,273 @@
+# ALLOWLIST for skills/test-strategy
+#
+# Deny by default: every proper noun, host, URL, number, path, email and
+# money word in this skill must appear below, or the scrub fails. Built
+# from scratch for 1.0.0 (2026-12-07) by running scrub-check.sh against
+# the actual text and allowlisting exactly what it flagged. Nothing below
+# names a client, a product, an account, a machine, a person, or a private
+# path: this skill's whole subject is a procedure, and every incident in
+# it is described without the project it happened on.
+
+# --- The one public URL this skill carries (the provenance line requires
+# --- an issues link, and this repository is public by design), plus the
+# --- literal "https://x" that appears only as the example of a BROKEN
+# --- host sweep result in reference/suite-review.md.
+https://github.com/Alexgub84/claude-skills/issues
+https://x
+
+# --- Money-shaped: the dollar sign appears in this skill ONLY as shell
+# --- variable expansion and shell parameter syntax inside the review
+# --- commands ($1, ${PRESENT[@]}, $(wc -l ...)). There is no price, rate,
+# --- fee or amount of money anywhere in this skill.
+$
+
+# --- Shell parameter expansions and sed scripts the email pattern reads as
+# --- addresses because they contain "@". All are literal shell/sed syntax
+# --- from the read-only review commands.
+'s@[^/]+/\.\./@@'
+'s@/\./@/@g'
+"${E2E[@]}"
+"${FOLDERS[@]}"
+"${PRESENT[@]}"
+"${SRC[@]}"
+${#E2E[@]}
+${#PRESENT[@]}
+s@@
+
+# --- Paths: this skill's own files and the ones they cross-reference, the
+# --- scratch /tmp files the read-only counting block writes, and invented
+# --- example paths inside code snippets (./x, lib/platform/foo, server/src).
+# --- None exists in any real repository outside this skill.
+./package.json
+./x
+/dev/null
+/tmp/hdr.txt
+/tmp/loop-upper.txt
+/tmp/ov-dup.txt
+/tmp/ov-files.txt
+/tmp/ov-mod-test.txt
+/tmp/ov-scan.txt
+/tmp/ov-shared.txt
+/tmp/suite-orphans.txt
+/tmp/suite-product.txt
+/tmp/suite-tests.txt
+/tmp/suite-unit.txt
+/tmp/svc-captured.txt
+/tmp/svc-hosts.txt
+lib/platform/foo
+reference/owner-questions.md
+reference/scenario-sources.md
+reference/suite-review.md
+s/from
+server/src
+SKILL.md
+suite-review.md
+
+# --- Numbers: measured counts from the evidence (test-file and case counts,
+# --- seconds of a run, bugs checked and caught, rows carrying a second
+# --- shape), HTTP status codes, loopback-address and port fragments, and
+# --- line/width numbers inside the commands. No real date, amount,
+# --- identifier, phone number or account number anywhere.
+10
+11
+12
+16
+17
+20
+24
+25
+26
+27
+28
+30
+32
+35
+36
+37
+39
+40
+41
+42
+45
+50
+57
+68
+73
+89
+90
+94
+100
+104
+110
+123
+127
+143
+169
+179
+180
+200
+201
+204
+205
+212
+254
+267
+295
+308
+378
+391
+393
+409
+426
+431
+457
+477
+488
+500
+539
+600
+649
+661
+674
+710
+737
+760
+763
+802
+855
+871
+962
+
+# --- Names: SQL keywords and shell/sed/grep tokens the checker reads as
+# --- proper nouns (SELECT, INSERT, COMMIT, IFS, PRESENT, INFRA_AT split at
+# --- the underscore, character-class fragments like A-Za-z), two real
+# --- public technology names (Postgres, GNU, BSD), the generic placeholders
+# --- this skill writes in angle brackets (Provider, Service, YYYY-MM-DD),
+# --- and ordinary English words this skill capitalises at a heading, a
+# --- sentence start or a table cell whose lower-case form does not happen
+# --- to recur in the same file. None is a person, a client or a product.
+A-
+A-Z
+A-Za-z
+ACTOR
+An
+ARRAY
+AT
+BASE
+BEFORE
+BEGIN
+BROKEN
+BSD
+Calling
+Changelog
+Cite
+Column
+COLUMN
+COMMIT
+CONTENTS
+DATE
+DB
+DELETE
+Dependencies
+Derives
+Elsewhere
+END
+END-TO-END
+ENDPOINT
+Every
+EVERY
+Everything
+Expect
+Fails
+Fake
+Field
+FILE
+Filled
+FIRST
+FOLDER
+FOLDERS
+FOUND
+FROM
+Gestures
+GNU
+HoE
+HOST
+How
+IFS
+Ii
+INFRA
+INSERT
+Integration
+INTO
+KEY
+Languages
+Layers
+Literally
+Mark
+Measured
+MOCK
+MOD
+MUST
+Object
+One
+Opening
+OWN
+Pass
+PATTERN
+POST
+Postgres
+PRESENT
+Proposed
+Provider
+PUT
+READ
+Read-only
+READS
+Reporting
+Reviewing
+ROLLBACK
+ROOT
+Search
+SECRET
+SELECT
+Service
+Show
+Someone
+Strategy
+STUB
+Test
+TEST
+THIRD-PARTY
+TOKEN
+Twenty-five
+Twenty-one
+Unit
+Unscoped
+UPDATE
+Uu
+What
+Where
+Which
+Who
+WHOLE-FILE
+YYYY-MM-DD
+
+# --- Added with the anonymity pass of 2026-12-07: sentence-start words and
+# --- framework filename/decorator fragments from the broadened sweep patterns
+# --- (the email pattern reads the decorator alternation as an address because
+# --- it contains "@"). None is a name, a client or an address.
+Messages
+Tests
+View
+(POST|PUT|PATCH|DELETE|action)|@(Post|Put|Patch|Delete)|def
+SCREEN
+WRITE
+PAT
+PATCH
+PAT[@]}"
+THIS
+TEST_PAT
+SRC_EXT
+SRC
+EXT
+EXT[@]}"
