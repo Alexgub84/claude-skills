@@ -136,27 +136,28 @@ needs both halves. A step whose proof row cannot be queried is
 a gesture on line 20, a query on line 90 — is an upper bound, never the
 figure: a read in a setup block is planting, not proof.
 
-Why this one: a pull-to-refresh painted nothing new for up to two minutes
-on a released build while the test asserted a sync counter had
-incremented, and never that the list showed data that had changed. In one
-review, eight phone end-to-end specs read no database row at all and the
-check ring had been red for six runs. Six honest attempts to measure "does
-the spec read its own row" over one 143-spec suite gave 4, 3, 27, 30, 36
-and 73 — the spread is the property being unmeasured, not merely unmet.
+Why this one: a list on screen went on showing stale data for minutes at a
+time in production, while its test asserted that a counter had incremented
+and never that the list showed data which had changed. In one review, eight end-to-end
+specs read no database row at all, and the check ring had been red for six
+runs. Six honest attempts to measure "does the spec read its own row" over
+one 143-spec suite gave 4, 3, 27, 30, 36 and 73 — the spread is the
+property being unmeasured, not merely unmet.
 
 ### 1.2 An empty outcome writes a row saying it was empty
 
 Or the failure is invisible to every test and every log at once.
 
-Why this one: three approval paths never loaded their recipient list.
-About 41 messages went unsent over five days, and an empty recipient list
-wrote no log row at all, which is why nobody noticed. A customer complaint
-found it. The same shape appears three more times in the thirty: a login
-code request that answered 204 and left no row, so "delivered" and
-"accepted and sent nowhere" looked identical; a photo upload that failed
-in five seconds and threw the reason away; a report that failed to render
-three times, of which the sweep filed one and logged neither of the other
-two.
+Why this one: three code paths each loaded an empty list where there
+should have been one, did nothing with it, and returned success. The work
+went undone for days, and the empty list wrote no log row at all, which is
+why nobody noticed; a complaint from a user found it in the end. The same
+shape appears three more times in the thirty — a request that answered 204
+and left no row, so "it happened" and "it was accepted and dropped" looked
+identical; a step that failed in five seconds and threw the reason away;
+and a job that failed three times, of which the sweep recorded one and
+logged neither of the other two. In none of the four did a single test or
+log line change when the thing stopped working.
 
 ### 1.3 A test is not a witness for the other side of the wire
 
@@ -165,16 +166,16 @@ that server's own tests replay, or runs against something that enforces
 that server's validation. Never against a reply the test's author composed
 by hand. A fake answers from payloads **captured once from the real
 provider** and trimmed — and a capture is identified by its contents, not
-its folder: a header naming a capture date and an account, terminal or
-tenant of the project's own. A file whose own header says it is the sample
-the provider publishes in its documentation is not a capture.
+its folder: a header naming a capture date and an account of the project's
+own. A file whose own header says it is the sample the provider publishes
+in its documentation is not a capture.
 
-Why this one: a web test written in the same commit as the bug asserted
-the broken payload shape and passed every day for 36 days while a user
-retried the same save sixteen times. Elsewhere, 1,378 automatic checks
-passed on every push while 26 of 26 real sends were refused by the
-provider for five days, because the fake agreed with the exact belief that
-was wrong.
+Why this one: a test written in the same commit as the bug asserted the
+broken payload shape and passed every day for 36 days, against a
+hand-written fake that enforced none of the real server's rules.
+Elsewhere, 1,378 automatic checks passed on every push while every real
+request to a provider was refused for days, because the fake agreed with
+the exact belief that was wrong.
 
 **Every outgoing service is a port**: a real implementation, a recording
 fake of the same signature, one environment variable choosing between
@@ -183,7 +184,7 @@ service, never by a default.** Five steps, for every service the host
 sweep in `reference/suite-review.md` §2 finds:
 
 1. **Look for a test environment, and do the looking yourself**: a
-   sandbox, a test API, a test terminal, a test account. Record the
+   sandbox, a test API, a test tenant, a test account. Record the
    finding with its source — the provider's own page, or the repository's
    configuration — and record a negative as a negative, with where you
    looked.
@@ -294,15 +295,15 @@ carries every observed shape**, taken from real rows or captured payloads,
 with the query or the capture named beside it.
 
 This is the largest class of bug in the thirty, and the one the other
-rules do not reach. A browser test proved an editor consistent with itself
-while 1,674 of 24,295 stored versions in production carried a second shape
-that nothing anywhere asserted. Twenty-one tests across server, web and
-phone all passed on a mix-up between two buildings, because every fixture
-in every layer held exactly one. Twenty-five tests passed the whole time
-over a code path no fixture ever built, and a notice told a customer three
-open faults where nine were open. Red tests ran green on fresh fixtures in
-which every record already had its parent row, while every real record
-predated that row.
+rules do not reach. A browser test proved a screen consistent with itself
+while thousands of stored records in production carried a second shape that
+nothing anywhere asserted. Twenty-one tests across every layer the project
+had all passed over a confusion between two records of the same kind,
+because every fixture everywhere held exactly one of them. Twenty-five
+tests passed the whole time over a code path no fixture ever built. And red
+tests ran
+green on fresh fixtures in which every record already had its related row,
+while every real record predated that row.
 
 "Use a real database engine" does not cover this. The engine being real
 says nothing about which shapes the rows in it hold.
@@ -320,21 +321,23 @@ middle one is the one that gets skipped and must not be:
 - **Nothing recorded**, with the count that proves it.
 
 (Why: on one project, "nothing recorded" nearly swallowed two separate
-findings — a schema with 45 tables carrying an actor column, and
-separately no database address in the checkout at all.)
+findings — a table nobody had thought to look at that did record who did
+what, and separately no database address in the checkout at all.)
 
 Then rank:
 
 - **From usage, where it is queryable**: busiest first, reading distinct
   people and distinct active days beside every raw count. One
-  administrative action writes hundreds of rows and reads as heavy daily
-  use — 3,855 rows from two administrators in one case — so rank on
-  distinct people, and drop any burst faster than a person can click.
+  administrative action writes thousands of rows from a couple of
+  administrators and then reads as heavy daily use, so rank on distinct
+  people and drop any burst faster than a person can click.
 - **From code, where it is not**: marked "derived from code, not from
-  usage", and ranked by what no undo recovers — a payment, a message that
-  left, a calendar write, a signed form, a delete, a merge.
+  usage", and ranked by what no undo recovers — anything that leaves the
+  product (a charge, an outbound message, a write into somebody else's
+  system) first, then a delete or a merge, then an ordinary edit, then a
+  read-only screen last.
 
-(Why: on one project, marking an item — 3,760 marks by 10 people — had no
+(Why: on one project the single busiest action in the whole product had no
 scenario at all, while 3 of 12 end-to-end slots sat on flows almost nobody
 uses.)
 
@@ -353,9 +356,9 @@ chooses between the ways you found and hands over credentials they already
 hold. Never click a sign-in, never open an account, never move a service
 from a fake to a real account because the fake was awkward. Where a
 service reaches a real person or real money, the question says so: if the
-tests drive it, it reaches a test number or a test merchant and nothing
-else, because a customer's number and a live merchant are never test
-targets.
+tests drive it, it reaches a test account of the provider's own and
+nothing else, because a real person's details and a live account are
+never test targets.
 
 Answers are recorded once, dated, under one "What the tests touch"
 heading, and a settled question is never re-asked. On a repository whose

@@ -251,3 +251,23 @@ Which
 Who
 WHOLE-FILE
 YYYY-MM-DD
+
+# --- Added with the anonymity pass of 2026-12-07: sentence-start words and
+# --- framework filename/decorator fragments from the broadened sweep patterns
+# --- (the email pattern reads the decorator alternation as an address because
+# --- it contains "@"). None is a name, a client or an address.
+Messages
+Tests
+View
+(POST|PUT|PATCH|DELETE|action)|@(Post|Put|Patch|Delete)|def
+SCREEN
+WRITE
+PAT
+PATCH
+PAT[@]}"
+THIS
+TEST_PAT
+SRC_EXT
+SRC
+EXT
+EXT[@]}"

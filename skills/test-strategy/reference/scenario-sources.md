@@ -20,10 +20,10 @@ Never assume Postgres, and never assume a record exists at all.
 # call the table.
 grep -rlE "actor_?[Uu]ser_?[Ii]d|actorId|requested_?by|created_?by|performed_?by" \
   --include='*.ts' --include='*.sql' . | head -20
-# Someone else's system, then analytics, then the logs:
-grep -rniE "airtable|sheets|notion|crm" --include='*.ts' . | head -10
-grep -rniE "posthog|mixpanel|amplitude|segment|gtag|plausible|logger\.|pino|datadog" \
-  --include='*.ts*' . | head -10
+# Someone else's system holding the record, then analytics, then the logs.
+# Add whatever this project actually uses; these are only common ones.
+grep -rniE "spreadsheet|sheets|notion|crm|\bbase\b" --include='*.ts' . | head -10
+grep -rniE "analytics|telemetry|logger\.|log\.info|structlog" --include='*.ts*' . | head -10
 ```
 
 Report one of exactly three answers, and the middle one is the answer that
@@ -31,16 +31,17 @@ gets skipped:
 
 - **Queryable from here.** Go to step 2.
 - **Exists but not queryable from here**: no connection string in the
-  checkout, a production door that needs opening, a base whose token
-  nobody holds. Say which, say what would make it reachable, use step 3
-  meanwhile, and never write this up as "nothing recorded".
+  checkout, a production door that needs opening, a third-party store whose
+  token nobody holds. Say which, say what would make it reachable, use step
+  3 meanwhile, and never write this up as "nothing recorded".
 - **Nothing recorded.** No row says which person did what and when: give
   the count that proves it, and use step 3.
 
 (Why: a name-based sweep on one project returned twenty comment lines and
-no schema, while an access-log table carried an actor column and 45 of 254
-table declarations carried one; separately, no database address existed in
-the checkout at all. Two findings, and the first report named neither.)
+no schema, while a table nobody had thought to look at did carry an actor
+column — as did a sixth of the schema's table declarations; separately, no
+database address existed in the checkout at all. Two findings, and the
+first report named neither.)
 
 ## Step 2: from usage, when it is queryable
 
@@ -60,9 +61,9 @@ Three questions:
 **The bulk fan-out trap.** One administrative action writes hundreds of
 rows and reads as heavy daily use. Rank on distinct people and distinct
 active days, drop any burst faster than a person can click, and separate
-human from administrative traffic before ranking anything. (On one
-project, one action showed 3,855 rows from two administrators and another
-2,539 from four.)
+human from administrative traffic before ranking anything. (On one project
+the two heaviest-looking actions in a month came from two administrators
+and from four.)
 
 A count with no person attached is not a finding: carry the person's
 intent in plain words, how many people it hit, and a confidence. A
@@ -75,21 +76,33 @@ later.
 book and on the owner's page: it is a guess, and the next usage review
 reorders it.
 
+Three counts, adapted to whatever the project is built on — the patterns
+below cover the common web and app frameworks; add your own rather than
+reporting a zero the patterns caused.
+
 ```sh
 FOLDERS=()
-for d in app lib components src apps packages server/src; do
+for d in app lib components src apps packages server/src pages routes; do
   [ -d "$d" ] && FOLDERS+=("$d") || echo "MISSING FOLDER: $d"
 done
-find "${FOLDERS[@]}" -name 'page.tsx' -o -name 'page.ts' | sort | wc -l   # screens
-grep -rlE '"use server"|export async function (POST|PUT|DELETE)|export const action' "${FOLDERS[@]}" | wc -l
-grep -rlE 'insert\(|update\(|delete\(|\.create\(|\.upsert\(' "${FOLDERS[@]}" | wc -l
+# Screens, however this framework names its page or screen files — fill the
+# pattern in from the project itself rather than running the line as written.
+SCREEN_PAT=( -name 'page.*' )          # <- edit: this project's screen files
+find "${FOLDERS[@]}" -type f \( "${SCREEN_PAT[@]}" \) | sort | wc -l
+# Writes a person can trigger: a handler, an action, a controller method —
+# again, this framework's own spelling.
+WRITE_PAT='export (async function|const) (POST|PUT|PATCH|DELETE)'   # <- edit
+grep -rlE "$WRITE_PAT" "${FOLDERS[@]}" | wc -l
+# Writes to the store, whatever the client is called.
+grep -rlE 'insert\(|update\(|delete\(|\.create\(|\.upsert\(|INSERT INTO|UPDATE ' "${FOLDERS[@]}" | wc -l
 ```
 
-Then **rank by what no undo recovers**, the ladder in `SKILL.md` §5: a
-payment, a message that left the building, a calendar write, a lead
-answered, a signed form, a delete, a merge. (On one project with 179
-screens and no usage record at all, ranking this way put exactly those
-five at the top — and the existing end-to-end lane covered none of them.)
+Then **rank by what no undo recovers**, the ladder in `SKILL.md` §5:
+whatever leaves the product first, then a delete or a merge, then an
+ordinary edit, then a read-only screen last. (On one project with 179
+screens and no usage record at all, the top five under that ranking were
+all things that leave the product — and the existing end-to-end lane
+covered none of them.)
 
 ## The scenario row format
 
@@ -107,7 +120,7 @@ All six fields, or the candidate is **unverifiable** rather than written:
 The fixture behind the row carries every shape production holds
 (`SKILL.md` §4), not the one shape the author happened to think of.
 
-And name the scenario after the scenario, not the function. "A customer's
-enquiry is saved with a confirmation number" survives a refactor; "the
-handler returns 201" dies at the first rename, and then nobody knows what
-it was ever proving.
+And name the scenario after the scenario, not the function. "The thing a
+person just submitted is saved, and they are told so" survives a refactor;
+"the handler returns 201" dies at the first rename, and then nobody knows
+what it was ever proving.

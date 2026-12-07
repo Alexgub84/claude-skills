@@ -36,12 +36,12 @@ One line per service, in the owner's own vocabulary, each option's
 consequence in at most one clause, and the options are the ways step 1
 actually found — never a menu invented to look thorough. Where the service
 reaches a real person or real money, the question adds a clause: if the
-tests drive it, it reaches the single test number or test merchant and
-nothing else, because a customer's number and a live merchant are never
-test targets.
+tests drive it, it reaches a test account of the provider's own and nothing
+else, because a real customer's details and a live account are never test
+targets.
 
 > **`<service>`, where a test environment exists and the credentials are
-> already held.** `<Provider>` has a test `<sandbox / API / terminal>` and
+> already held.** `<Provider>` has a test `<sandbox / API / tenant>` and
 > the credentials are already in `<where>`. May the tests use it, so the
 > real `<charge / message / write>` path is driven?
 > *use it* / *simulate* (we never see their real answer) / *skip*.

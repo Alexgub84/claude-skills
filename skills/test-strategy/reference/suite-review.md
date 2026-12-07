@@ -18,7 +18,10 @@ inside one file counted as two places.
 ```sh
 # The folder list comes off the runner's configuration, never off this line,
 # and never omits the end-to-end root. An ARRAY: a string is one argument in zsh.
-SRC=(app lib components src server/src apps packages scripts e2e test tests integration_test)
+# Read this list off the runner's own configuration for THIS project. The
+# names below are only a starting set; a folder this project uses and this
+# line does not is the first way every count below goes wrong.
+SRC=(app lib components src server/src apps packages scripts e2e test tests)
 PRESENT=()
 for d in "${SRC[@]}"; do
   if [ -d "$d" ]; then PRESENT+=("$d")
@@ -26,10 +29,16 @@ for d in "${SRC[@]}"; do
 done
 [ ${#PRESENT[@]} -gt 0 ] || { echo "no source folder found; stop"; exit 1; }
 
-find "${PRESENT[@]}" -type f \
-  \( -name '*.test.*' -o -name '*.spec.*' -o -name '*_test.dart' \) > /tmp/suite-tests.txt
-find "${PRESENT[@]}" -type f \( -name '*.ts' -o -name '*.tsx' -o -name '*.dart' \) \
-  ! -name '*.test.*' ! -name '*.spec.*' ! -name '*_test.dart' > /tmp/suite-product.txt
+# TEST_PAT and SRC_EXT come from THIS project, not from this file: the runner's
+# configuration says how its test files are named, and the manifest says which
+# languages it holds. Fill both in before running anything. A pattern that fits
+# a different project's spelling is the third way a count goes wrong, and it
+# reports a confident zero rather than an error.
+TEST_PAT=( -name '*.test.*' -o -name '*.spec.*' -o -name '*_test.*' )  # <- edit
+SRC_EXT=( -name '*.ts' -o -name '*.tsx' )                              # <- edit
+find "${PRESENT[@]}" -type f \( "${TEST_PAT[@]}" \) > /tmp/suite-tests.txt
+find "${PRESENT[@]}" -type f \( "${SRC_EXT[@]}" \) \
+  ! -name '*.test.*' ! -name '*.spec.*' ! -name '*_test.*' > /tmp/suite-product.txt
 echo "test files: $(wc -l < /tmp/suite-tests.txt)  product modules: $(wc -l < /tmp/suite-product.txt)"
 
 # Both read back: a zero against a control line the pattern MUST hit, a non-zero
@@ -49,8 +58,8 @@ count_or_prove "network stubs" "stubGlobal\(['\"]fetch|nock\(" "stubGlobal('fetc
 count_or_prove "reads product source" 'readFileSync|readdirSync' "readFileSync(p)"
 
 # A captured payload is identified by its CONTENTS, never its folder: the header
-# must name a capture DATE and an account, terminal, merchant or tenant belonging
-# to this project, and must not deny being one. A WHOLE-FILE denial rejects it; a
+# must name a capture DATE and an account or tenant belonging to this project,
+# and must not deny being one. A WHOLE-FILE denial rejects it; a
 # part marked synthetic does not, since a header honest about which rows are
 # invented is the shape we want.
 : > /tmp/svc-captured.txt
@@ -59,7 +68,7 @@ for f in $(find "${PRESENT[@]}" -type f \( -name '*.fixture.*' -o -path '*__fixt
   head -25 "$f" > /tmp/hdr.txt
   grep -qiE "(is|are) (a |the )?(sample|example)|invented data|best reconstruction|not a real (export|response|delivery)|no real (delivery|response|export) (has|was)|publish(es|ed) in (its|their) own|own (webhook )?documentation" /tmp/hdr.txt && continue
   grep -qiE "[0-9]{2}/[0-9]{2}/[0-9]{4}|[0-9]{4}-[0-9]{2}-[0-9]{2}" /tmp/hdr.txt || continue
-  grep -qiE "(our|TEST|test) (terminal|merchant|account|base|number|tenant)|clearing batch" /tmp/hdr.txt || continue
+  grep -qiE "(our|TEST|test) (account|base|tenant|environment|sandbox|project)" /tmp/hdr.txt || continue
   grep -qiE "real|recorded|captured|observed|measured" /tmp/hdr.txt || continue
   echo "$f" >> /tmp/svc-captured.txt
 done
@@ -69,12 +78,12 @@ cat /tmp/svc-captured.txt
 # The orphan check accepts EVERY spelling a product file may carry and skips the
 # integration and end-to-end roots. (^|/) anchors them: a top-level e2e/ has no
 # leading slash, and unanchored the exclusion matches nothing.
-grep -vE '(^|/)(test|tests|e2e|integration_test|integration)/|\.e2e\.' \
+grep -vE '(^|/)(test|tests|__tests__|e2e|integration)/|\.e2e\.' \
   /tmp/suite-tests.txt > /tmp/suite-unit.txt
 echo "unit test files: $(wc -l < /tmp/suite-unit.txt)"
 while IFS= read -r f; do
   stem=${f%.*}; stem=${stem%.test}; stem=${stem%.spec}; stem=${stem%_test}; hit=no
-  for ext in ts tsx js jsx mjs cjs dart; do [ -f "$stem.$ext" ] && hit=yes && break; done
+  for ext in ts tsx js jsx mjs cjs; do [ -f "$stem.$ext" ] && hit=yes && break; done   # <- this project's extensions
   [ "$hit" = no ] && echo "orphan: $f"
 done < /tmp/suite-unit.txt > /tmp/suite-orphans.txt
 echo "orphan test files: $(wc -l < /tmp/suite-orphans.txt)"; head -40 /tmp/suite-orphans.txt
@@ -107,12 +116,12 @@ grep -hoE "https?://[a-z0-9.-]+" $(cat /tmp/suite-product.txt) 2>&1 \
   | grep -viE "${OWN:-zzzz_no_such_domain}" | tee /tmp/svc-hosts.txt | wc -l
 # (b) Every setting naming a host or holding a key: a product building its
 #     addresses from settings shows no host in sweep (a).
-grep -rhoE "[A-Z][A-Z0-9_]{2,}(_URL|_URI|_HOST|_ENDPOINT|_API_KEY|_KEY|_TOKEN|_SECRET|_BASE_ID)" \
+grep -rhoE "[A-Z][A-Z0-9_]{2,}(_URL|_URI|_HOST|_ENDPOINT|_API_KEY|_KEY|_TOKEN|_SECRET|_ID)" \
   "${PRESENT[@]}" --include='*.ts' --include='*.tsx' 2>&1 | sort -u | wc -l
 # (c) Dependencies that talk to a network, then the ports and switches that fill
 #     the table's columns. Open each fake: a name is not evidence.
 node -e 'const p=require("./package.json");console.log(Object.keys({...p.dependencies,...p.devDependencies}).join("\n"))' \
-  | grep -iE "sdk|client|google|openai|stripe|twilio|nodemailer|web-push|axios|graph"
+  | grep -iE "sdk|client|api|mail|sms|push|queue|storage|payments?|axios|http"
 grep -rlE "class Fake|createFake|createMock|fakeProvider|Fake[A-Z][A-Za-z]+" \
   "${PRESENT[@]}" --include='*.ts' | grep -vE '\.test\.|\.spec\.'
 grep -rhoE "[A-Z][A-Z0-9_]*(FAKE|MOCK|STUB)[A-Z0-9_]*" "${PRESENT[@]}" --include='*.ts' | sort -u
@@ -183,13 +192,14 @@ date on it.)
    closing or a transaction committing is not a read.
 
    ```sh
-   E2E=(); while IFS= read -r l; do E2E+=("$l"); done < <(grep -E '(^|/)(e2e|integration_test)/' /tmp/suite-tests.txt)
+   # The end-to-end root, as THIS project names it.
+   E2E=(); while IFS= read -r l; do E2E+=("$l"); done < <(grep -E '(^|/)e2e/' /tmp/suite-tests.txt)
    [ ${#E2E[@]} -gt 0 ] || echo "NO END-TO-END ROOT FOUND: fix the folder list"
    : > /tmp/loop-upper.txt
    for f in $(grep -lE '\.(click|fill|press|type|selectOption)\(' "${E2E[@]}"); do
      g=$(grep -nE '\.(click|fill|press|type|selectOption)\(' "$f" | head -1 | cut -d: -f1)
-     q=$(grep -nE 'SELECT |\bfindFirst\(|\bfindMany\(|request\.get\(' "$f" \
-       | grep -viE 'set_config|DELETE FROM|INSERT INTO|UPDATE |COMMIT|ROLLBACK|BEGIN|db\.end|pool\.(end|close)|^[0-9]+: *//' \
+     q=$(grep -nE 'SELECT |\bfind[A-Za-z]*\(|\bget[A-Za-z]*\(|request\.get\(' "$f" \
+       | grep -viE 'DELETE FROM|INSERT INTO|UPDATE |COMMIT|ROLLBACK|BEGIN|\.end\(|\.close\(|^[0-9]+: *//' \
        | grep -E '\$[0-9]|\$\{' | tail -1 | cut -d: -f1)
      [ -n "$g" ] && [ -n "$q" ] && [ "$q" -gt "$g" ] && echo "$f" >> /tmp/loop-upper.txt
    done
