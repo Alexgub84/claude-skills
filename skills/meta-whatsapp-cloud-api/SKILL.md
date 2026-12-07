@@ -2,23 +2,23 @@
 name: meta-whatsapp-cloud-api
 description: >-
   Get a Meta business portfolio verified and the official WhatsApp Cloud
-  API (not a third-party reseller API) wired up end to end: find out
-  which of four verification states an account is actually in, diagnose
-  a rejection, prepare a resubmission with the right document types, and
-  bring up the Cloud API itself — app, WABA, test number, system-user
-  token, real phone number, webhook, smoke test, templates. When a
-  browser-automation tool is connected to the session, drives the
-  matching console screens directly (clicking, selecting, attaching
-  files); otherwise narrates each screen for a human to click. Use when
-  working on Meta business verification, a rejected or stalled
-  verification, the WhatsApp Cloud API, a Meta developer app, a WABA, a
-  system user token, or connecting a product to the official WhatsApp
-  Business Platform. Not for Meta's own paid support tiers, and not for
-  moving a number between WhatsApp Business Accounts once a portfolio is
-  already verified and live — that's a narrower, separate procedure.
+  API wired up end to end: find out which of four verification states an
+  account is in, run a preflight script against the business website to
+  catch what would fail the wizard first, diagnose a rejection, prepare a
+  resubmission with the right documents and confirmation channel, and
+  bring up the Cloud API — app, WABA, test number, system-user token,
+  real phone number, webhook, smoke test, templates. With a
+  browser-automation tool connected, drives the console directly;
+  otherwise narrates each screen for a human to click. Use for Meta
+  business verification, a rejected or stalled verification, the
+  WhatsApp Cloud API, a Meta developer app, a WABA, a system user token,
+  or connecting a product to the official WhatsApp Business Platform.
+  Not for Meta's paid support tiers, and not for moving a number between
+  WhatsApp Business Accounts once already verified — a separate,
+  narrower procedure.
 metadata:
-  version: "1.1.1"
-  last-walked: "2026-11-08"
+  version: "2.1.0"
+  last-walked: "2026-12-07"
 ---
 
 # meta-whatsapp-cloud-api
@@ -38,11 +38,19 @@ rejection is already in hand. When a browser-automation tool is
 connected it drives the console itself; otherwise it narrates each
 screen for a human to click, one at a time.
 
+Before business verification opens the wizard, this skill checks the
+website itself — not by handing the person a checklist to go verify by
+hand, but by running `scripts/preflight.mjs` against it and reading the
+PASS/FAIL lines back. A website problem is one of the most common
+reasons a submission comes back asking for more information, and it is
+cheap to catch before spending a review cycle on it.
+
 This procedure was last walked against the real Meta Business Suite and
-developer console on 2026-11-08. Meta changes these screens, field names
-and wizard flows often and without notice — if a step below doesn't match
-what you see, open an issue in this repo rather than guessing, and send a
-PR with the correction if you find one.
+developer console on 2026-11-08, and brought up to date with lessons from
+a longer verification stall through 2026-12-06. Meta changes these
+screens, field names and wizard flows often and without notice — if a
+step below doesn't match what you see, open an issue in this repo rather
+than guessing, and send a PR with the correction if you find one.
 
 ## Browser mode
 
@@ -195,6 +203,34 @@ trust the console text over this table, and send a correction.
   narrower partner/collaborator access level instead.
 - Type a verification code, a two-step PIN, or any password into
   anything other than Meta's own console, typed by the account holder.
+- Treat a "word order" theory — the idea that Meta does a literal,
+  order-sensitive string match between a document's given-name/surname
+  order and the form field's — as an established fact. No evidence of
+  this has been found anywhere: not in Meta's own documentation, not on
+  a real console screen. It shows up in syndicated content, not in
+  anything Meta has actually stated. Chase a real difference (a missing
+  word, a different spelling) instead of reordering a name on a guess.
+- Treat a D-U-N-S / Dun & Bradstreet number as something Meta's
+  business-verification wizard checks. No field for it exists anywhere
+  in the wizard, and no evidence has turned up that Meta's self-serve
+  verification consults Dun & Bradstreet at all — unlike Apple's or
+  Google's own developer-account verification, which do check it. Don't
+  spend time obtaining or polishing one for this purpose.
+- File a Meta direct-support case expecting a person to read it. In
+  every case observed, an automated agent answers within minutes with a
+  templated reply and the case closes itself the same way shortly after
+  — sometimes while its own chat window is still open. Filing one still
+  has a use: it produces a case number, and it is a written record of
+  the attempt. Expect neither more nor less than that.
+- Assume Meta's own paid support subscription (Meta One) is available
+  before spending time trying to buy it. It has shipped in limited
+  testing and is simply absent in some countries — where it isn't
+  available, the signup screen fails with a generic error or the
+  relevant menu doesn't exist in the app at all, with nothing on screen
+  explaining why.
+- Escalate, or treat a submission as overdue, before the honest clock has
+  actually run out — see "How long a submission actually takes," below,
+  before reading a long `pending` as a stuck one.
 
 ## 1. Business verification
 
@@ -266,6 +302,28 @@ anywhere checked for this skill, so it isn't repeated here as fact. The
 "Never" list above sticks to what Meta's own pages do support: a timing
 rule, not a count.
 
+### Step 1: collect the facts once
+
+Before touching anything — before the document question, before the
+wizard — collect these once, from the person, so they never have to be
+asked twice:
+
+- The website URL Meta will actually fetch (the bare domain's homepage,
+  not a deep page).
+- The legal business name, typed out exactly as it will go into Meta's
+  Business info form — the same spelling, the same word order, suffixes
+  included.
+- The business phone number, in the form it will be entered into Business
+  info.
+- The business email's domain (the part after the `@`).
+- Optionally, the address line, if an address document is likely.
+- The document pair itself — see "Documents in hand," below, for how to
+  pick it.
+
+These same facts are what `scripts/preflight.mjs` (Step 2, next) checks
+the website for, and what the wizard itself (Step 3) will ask for again —
+collecting them once here means neither step has to stop and go ask.
+
 ### Picking the right document set
 
 Meta's own accepted-document categories (read directly off its "Details &
@@ -281,8 +339,9 @@ For a registered company, the incorporation certificate is usually the
 cleanest single document. For a sole proprietor with no company
 registration, there is often no exact equivalent — don't assume a
 jurisdiction's generic small-business tax registration certificate
-counts, even though it feels like the obvious document. **Worked
-example (Israel):** an Israeli sole proprietor's `עוסק פטור`/`עוסק מורשה`
+counts, even though it feels like the obvious document. **For example, an
+Israeli sole proprietor:** that jurisdiction's
+`עוסק פטור`/`עוסק מורשה`
 certificate is explicitly rejected by Meta ("isn't an accepted type"),
 even though it is the standard proof of legal trading status in Israel.
 What worked instead was a bank account-ownership letter for the legal
@@ -377,18 +436,61 @@ document for the other category is in hand yet" — and name what kind of
 document to obtain for the missing category, per the table in "Picking
 the right document set," above.
 
+### Step 2: run the preflight and fix the site until it passes
+
+This is a check this skill runs itself, against the real website, with
+`scripts/preflight.mjs` — never a checklist handed to the person to go
+verify by hand:
+
+```bash
+node scripts/preflight.mjs \
+  --url https://example.com \
+  --name "Exact Legal Business Name" \
+  --phone "+1 555 123 4567" \
+  --email-domain example.com \
+  --address "Optional address line"
+```
+
+It fetches the homepage (and `/about`, `/contact`, `/privacy` when they
+answer 200) twice — once with Facebook's own crawler user agent, once
+with a plain one — and reads the HTML exactly as served, no JavaScript
+run, the same way Meta's own fetch does. It prints one `PASS` or `FAIL`
+line per check, naming the exact string it looked for: the legal name as
+a literal string (and, on a miss, whether a word-reordered variant
+showed up instead — reported, never treated as a pass, since no evidence
+says Meta's own check would accept that either), the phone as visible
+text and not only inside a `tel:` link, the email domain, a plain HTTP
+200 with no bot-challenge page in the way, a `robots.txt` that doesn't
+block `facebookexternalhit`, and a title and description. It exits
+non-zero on any `FAIL`.
+
+Fix whatever fails and rerun — a footer line is usually the simplest fix
+for a missing name, phone, or email domain (put the legal name, the
+phone, and a contact email on the homepage itself, not only on an About
+or Contact page). Rerun until every line reads `PASS` before opening the
+wizard in Step 3. A clean preflight result does not guarantee Meta's own
+review will pass — only that the most common, cheapest-to-fix website
+problems are gone before spending a review cycle finding them the hard
+way. Meta has also been seen issuing its "website is under construction
+or unavailable" and "legal name must be present" complaints as a
+boilerplate pair even against a site that preflight (and a plain `curl`)
+shows loading fine and already carrying the name — so if the wizard still
+raises a website complaint after preflight passes cleanly, don't assume
+the site itself is actually broken; re-check it the way Meta's crawler
+sees it before rebuilding anything, and consider the domain-verification
+and phone-confirmation channels in "Step 3," below, which sidestep the
+website check differently.
+
 ### Preparing the portfolio before submitting
 
 - Business info fields must mirror the uploaded document exactly,
   punctuation and legal suffixes included (a company suffix like "Ltd"
   either appears in both places or neither). Decide which language to
   standardize on and use it everywhere.
-- The website must be reachable, serve HTTPS, show no error or
-  under-construction state on any page, and — this is checked
-  separately and fails independently of reachability — show the exact
-  legal name on the **homepage** specifically. A domain registered very
-  recently is also more likely to raise suspicion; a domain with some
-  age behind it fares better.
+- A domain registered very recently is more likely to raise suspicion; a
+  domain with some age behind it fares better. (Reachability and the
+  legal-name-on-homepage check itself are Step 2's job, above — this is
+  about the domain's own standing, not its content.)
 - The business email should be on the same domain as the website. A
   free consumer email domain measurably increases the rejection rate and
   slows review when it isn't.
@@ -402,24 +504,32 @@ the right document set," above.
   attached to the portfolio before starting — otherwise the verification
   entry point itself is greyed out as "ineligible."
 
-If the website keeps failing its own check even once the above is fixed,
-Meta documents two alternative ways to confirm the business identity
-instead of a working website: a confirmation email on a different
-domain genuinely associated with the business, or confirming by business
-phone number instead.
+### Step 3: the wizard — confirmation channel, then submit
 
-### The confirmation channel changes which documents you need
+Five confirmation channels have been seen in the wizard as of
+2026-12-06, and which one is chosen changes what the upload step actually
+asks for:
 
-Whichever confirmation channel is chosen during the wizard changes what
-the upload step actually asks for:
-- Phone call, SMS, or WhatsApp message as the channel → the wizard then
-  wants documents proving the legal name **and a phone number**.
-- Email as the channel → the wizard wants documents proving the legal
-  name **and an address or phone number**.
+| Channel | Document requirement | Notes |
+| --- | --- | --- |
+| Email | Legal name **and** address or phone | A code to an email on the business's own domain. |
+| Phone call | Legal name **and** phone number | A voice call to the business phone. |
+| Text message (SMS) | Legal name **and** phone number | A code by SMS to the business phone. |
+| WhatsApp message | Legal name **and** phone number | A code by WhatsApp to the business phone. |
+| Domain verification | None at all | Only available once the domain already shows **Verified** under Business settings → Domains. No code is sent and no document slot opens for the connection check itself. |
 
-So pick the channel to match whatever documents are actually easiest to
-obtain, not the other way around — if a bank letter and a utility bill
-are what's available, choose email.
+Pick the channel to match whatever is actually available:
+- A bank letter and a utility bill in hand, and no Verified domain yet →
+  choose Email.
+- A rejection specifically complaining the website "isn't associated
+  with the business," and the domain is (or can be) verified under
+  Business settings → Domains → choose **Domain verification** — it is
+  the literal answer to that complaint and needs no document at all.
+- Neither of the above, but the business phone is reachable and a
+  carrier/phone bill in the legal name can be obtained → the phone
+  route (Phone call, SMS, or WhatsApp) is the fallback; the document it
+  needs is a phone bill or equivalent carrier document proving that
+  number, not a bank letter or utility bill.
 
 ### Submitting
 
@@ -435,6 +545,15 @@ screen-by-screen mechanics — which fields are dropdowns, which upload
 control is a hidden file input, which single wrong click resets a code —
 live in `reference/screens-business-verification.md`; walk it screen by
 screen instead of improvising.
+
+Before clicking into the wizard past a rejection, read and keep the
+"Learn more" / "Details & next steps" complaint text somewhere durable —
+entering the wizard replaces that card with "Pending submission" and the
+complaint text is then gone from the console, with no way back to read it
+again. Compare a repeat rejection's complaint list against the previous
+one, item by item: an item that disappeared is a check that passed, which
+tells you the earlier fix for that item worked even if the overall
+submission was rejected again for something else.
 
 Two traps worth expecting on the public-records step and the upload
 step, in brief (the full detail, with every screen in order, is in
@@ -453,10 +572,20 @@ step, in brief (the full detail, with every screen in order, is in
   pieces of information, flip that toggle to "Yes" and the extra step
   disappears.
 
-After submitting, expect roughly 1-2 business days for a channel-verified
-submission and 3-7 (up to 14 during Meta's periodic policy-update windows)
-for a document-based one. Don't touch the submission while it's "pending"
-— don't add admins, change settings, or open a support thread on a whim;
+### How long a submission actually takes
+
+The submission screen's own promise — "about 2 business days" — is
+marketing, not a deadline to hold Meta to. In practice a channel-verified
+submission (phone, SMS, WhatsApp, or domain) can clear in 1-2 business
+days, a document-based one commonly takes 3-7, and **up to 14 business
+days is the normal range for an unincorporated business — a sole
+proprietor, for example — even outside any policy-update window**, not
+only during one. Compute the honest "don't escalate before" date at
+submission time (submission date + 14 business days) and hold to it; see
+"Never," above, for the two dead ends (word order, D-U-N-S) and the
+support-case/Meta One facts that cost real time chasing a faster answer
+that doesn't exist. Don't touch the submission while it's "pending" —
+don't add admins, change settings, or open a support thread on a whim;
 none of that speeds up a queued review, and anything that creates a
 disagreement with what was submitted can only hurt.
 
@@ -596,8 +725,34 @@ windows to unique WhatsApp user phone numbers within a 30-day moving
 period, using templates with a high quality rating" — no verification
 required, just that usage and quality history.
 
+## Changelog
+
+- 2026-11-08: v1.1.0/v1.1.1. Browser-driving rewrite with the four-state
+  status decision tree and a firm 2-document submission rule.
+- 2026-12-07: v2.1.0. The skill now runs a preflight check against the
+  business website itself (`scripts/preflight.mjs`, with its own test
+  suite) before opening the wizard, instead of handing the person a
+  checklist to go verify by hand — Step 1 collects the facts once, Step
+  2 runs the preflight and fixes the site, Step 3 is the wizard. Added:
+  all five confirmation channels (Email, Phone call, SMS, WhatsApp
+  message, and Domain verification, which needs no document at all),
+  the phone-route document requirement, the corrected honest timing (up
+  to 14 business days is the normal range for an unincorporated
+  business, not only during a policy-update window — the "about 2
+  business days" screen promise is marketing), the lesson that Meta can
+  issue its two website-rejection reasons as a boilerplate pair even
+  against a working site, the "read the complaint text before clicking
+  Continue" note (the dialog disappears once the wizard opens), and two
+  dead ends to stop other people from re-chasing them: a "word order"
+  name-matching theory and a D-U-N-S/Dun & Bradstreet lever, neither
+  backed by any evidence found in Meta's own documentation or a real
+  console screen. Also added, briefly, to the top-level "Never" list:
+  Meta's direct-support cases are answered and closed by a bot, never a
+  person, and Meta's own paid support subscription isn't available in
+  every country.
+
 ---
 Source: generalized from a private, account-specific runbook, as of
-2026-11-08. The status-field enum in "Which of the four states this
+2026-12-07. The status-field enum in "Which of the four states this
 account is in" was read directly off Meta's own live Graph API
 reference on 2026-11-11.

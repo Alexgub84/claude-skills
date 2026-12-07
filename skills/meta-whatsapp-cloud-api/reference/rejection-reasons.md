@@ -1,6 +1,6 @@
 # meta-whatsapp-cloud-api: rejection reasons
 
-Last reviewed: 2026-11-08.
+Last reviewed: 2026-12-07.
 
 For the "Rejected — Meta wants something from you" branch of the status
 decision tree in `SKILL.md`. Read Security Center's "Learn more" /
@@ -14,7 +14,7 @@ complaint text lives — then match it against the table below.
 | Legal name mismatch (most common, 2026 field reports) | Copy the name verbatim from the document into Business info — suffix and punctuation included |
 | Address mismatch | Match the document string exactly: city spelling, street number, unit, postal code |
 | Phone mismatch, or a personal phone used as the business phone | A business phone in international format, matching the documents |
-| Website fails to load, isn't HTTPS, is a dead link, or doesn't show the business name on the homepage | Fix the site first, then submit; a domain with some age behind it also fares better |
+| Website fails to load, isn't HTTPS, is a dead link, or doesn't show the business name on the homepage | Run `scripts/preflight.mjs` first and fix whatever it flags; a domain with some age behind it also fares better. These two complaints ("under construction or unavailable" and "legal name must be present") have also been issued together as a boilerplate pair against a site that measurably loads fine and already carries the name — re-check with the preflight script and a plain `curl` before assuming the site itself broke; the domain-verification and phone confirmation channels (see `SKILL.md`, "Step 3") sidestep this check differently if it keeps recurring |
 | Free consumer email domain | Use an email on the website's own domain |
 | Wrong document type (a lease, a personal bill, a screenshot) | An official registration document, or a bank/utility document, in the business's own name |
 | Expired document (over roughly 90 days old, except formal registration papers) | A fresh bill or bank letter |
@@ -111,4 +111,4 @@ separate documents.
 
 ---
 Source: generalized from a private, account-specific runbook, as of
-2026-11-08.
+2026-12-07.

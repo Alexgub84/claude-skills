@@ -67,18 +67,22 @@ Then install either or both skills from the marketplace it adds.
 - `skills/meta-whatsapp-cloud-api/SKILL.md` — first checks which of four
   states an account's verification is actually in (never started /
   submitted and waiting / rejected with a reason / verified) from the
-  Graph API field plus the console, then the matching document
-  requirements and resubmission process, then bringing up the Cloud API
+  Graph API field plus the console, then runs `scripts/preflight.mjs`
+  against the business website itself — not a checklist handed back to
+  the person — to catch the most common website problems before the
+  wizard opens, then the matching document requirements, confirmation
+  channel and resubmission process, then bringing up the Cloud API
   itself in order: app, WABA, test number, system-user token, real phone
   number, webhook, smoke test, templates. With a browser-automation tool
   connected it drives the console screens directly; otherwise it
   narrates each screen for a human to click. Its `reference/` folder
-  carries the rejection-reason table and Israeli document worked example
+  carries the rejection-reason table and a worked document example
   (`rejection-reasons.md`), the business-verification wizard walked
   screen by screen (`screens-business-verification.md`), the developer-
   console mechanics for the app/WABA/token/webhook/template steps
   (`screens-developer-console.md`), and the underlying Graph API calls
-  with example `curl` commands (`api-checks.md`).
+  with example `curl` commands (`api-checks.md`); its `scripts/` folder
+  carries the preflight checker and its own test suite.
 
 - `skills/test-an-ai-built-app/SKILL.md` — for a project with no tests at
   all. It first names which of five project shapes the app is — a server
