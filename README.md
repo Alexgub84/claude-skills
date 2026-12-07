@@ -1,6 +1,6 @@
 # claude-skills
 
-Three Claude Code skills, published by [Hand in Hand AI](https://handinhandai.com):
+Four Claude Code skills, published by [Hand in Hand AI](https://handinhandai.com):
 
 - **store-publishing** — getting an app into Google Play and the Apple App
   Store, first submission and every repeat release after that.
@@ -8,8 +8,11 @@ Three Claude Code skills, published by [Hand in Hand AI](https://handinhandai.co
   connected to the official WhatsApp Cloud API.
 - **test-an-ai-built-app** — putting a working test suite on an app that was
   built with AI and now breaks whenever it is touched.
+- **test-strategy** — deciding which tests a change needs and at which layer
+  before any of them is written, and reviewing a suite that already has far
+  too many.
 
-All three are rewrites of real, working procedures, generalized so they
+All four are rewrites of real, working procedures, generalized so they
 carry no client name, account, product, or machine-specific path. Each
 `SKILL.md` opens with the date it was last walked against the real
 console (or codebase) and a note that consoles and codebases change — if a
@@ -26,6 +29,7 @@ downloadable ZIP, built by this repo's own release workflow from the
 - [store-publishing.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/store-publishing.zip)
 - [meta-whatsapp-cloud-api.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/meta-whatsapp-cloud-api.zip)
 - [test-an-ai-built-app.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/test-an-ai-built-app.zip)
+- [test-strategy.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/test-strategy.zip)
 
 The downloaded file uploads as is in Claude's **Customize → Skills → Upload a
 skill**. An installed copy does not update itself — it stays exactly as it
@@ -107,8 +111,33 @@ Then install either or both skills from the marketplace it adds.
   modes that make a run look green while proving nothing (`traps.md`), and
   the three phone-app tiers with the concrete per-toolkit commands and an
   honest account of what no automated tier catches (`phone-app.md`).
+- `skills/test-strategy/SKILL.md` — the other half of the same problem: not
+  how to write a test but which tests are worth writing, and whether the
+  ones already there prove anything. It carries four rules that each caught
+  a bug which reached real users while the whole suite was green (an
+  end-to-end test must read back the row its own gesture changed; an empty
+  outcome must write a row saying it was empty; a test is never a witness
+  for the other side of the wire, so a fake answers from a payload captured
+  from the real provider; one test builds the database from its definition
+  files and boot refuses to start when the schema is behind the code), the
+  rules that stop a suite bloating (where a new case goes, one shared fake
+  per outgoing service, a scanner is a lint rule rather than a test, a spec
+  that nothing triggers is not coverage), an overlap check run before a case
+  is added at all, and the fixture-shape rule that turned out to be the
+  largest class of bug the other rules miss. Read-only: it changes nothing
+  and commits nothing. Its `reference/` folder carries the shell block that
+  counts a suite without lying about it and the five ways such a count goes
+  wrong (`suite-review.md`), how to find out whether the product records
+  what people actually do and how to rank scenarios when it does not
+  (`scenario-sources.md`), and the per-service findings table with the three
+  question shapes the product owner answers before any test touches
+  something of theirs (`owner-questions.md`). Its own honest record is in
+  the skill: on a project built by professional developers it changed
+  nothing that a paired blind test could measure, and on a project built by
+  someone who is not a developer it named, in three of five paired jobs, a
+  hole the other session never mentioned.
 
-All three skills are valid against the open [Agent Skills
+All four skills are valid against the open [Agent Skills
 specification](https://agentskills.io/specification) (read live on
 2026-11-10). The version and the date each skill was last walked against
 the real console live in that spec's optional `metadata` field — a map of

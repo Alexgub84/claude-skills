@@ -162,3 +162,73 @@ SupabaseClient
 Switched
 Warning
 Wrote
+
+# --- README.md (added 2026-12-07 with skills/test-strategy): every token the
+# --- repository's own README carries — the site and repository URLs, the four
+# --- release-asset download URLs, the open-specification URL, the public
+# --- vendor, platform and product names the four skills instruct against by
+# --- name, each skill's own reference filenames as cross-referenced in prose,
+# --- and ordinary English words the checker reads as names at a sentence
+# --- start or inside a bold label. Closes the README half of the gap this
+# --- file's header notes; the other skills' own folders are still outside it.
+Agent
+Alexgub84/claude-skills
+api-checks.md
+app/WABA/token/webhook/template
+Apple's
+build-and-upload-desktop.md
+build/upload
+CI
+Claude's
+clock-and-time.md
+Cloud
+Code
+Connect
+create/migrate/run/drop
+Customize
+D-U-N-S
+Data
+developer-account-setup.md
+disposable-database.md
+DSA
+forms-data-safety-and-privacy.md
+Google's
+Graph
+Hand
+https://agentskills.io/specification
+https://github.com/Alexgub84/claude-skills/issues
+https://github.com/Alexgub84/claude-skills/releases/latest/download/meta-whatsapp-cloud-api.zip
+https://github.com/Alexgub84/claude-skills/releases/latest/download/store-publishing.zip
+https://github.com/Alexgub84/claude-skills/releases/latest/download/test-an-ai-built-app.zip
+https://github.com/Alexgub84/claude-skills/releases/latest/download/test-strategy.zip
+https://handinhandai.com
+Individual
+key/value
+Meta
+Organization
+owner-questions.md
+phone-app.md
+Privacy
+Read-only
+rejection-reasons.md
+Safety
+scenario-sources.md
+screens-app-store-connect.md
+screens-business-verification.md
+screens-developer-console.md
+screens-play-console.md
+scripts/preflight.mjs
+SKILL.md
+Skills
+skills/meta-whatsapp-cloud-api/SKILL.md
+skills/store-publishing/SKILL.md
+skills/test-strategy/SKILL.md
+states-and-detection.md
+suite-review.md
+Supabase
+traps.md
+Upload
+WABA
+What's
+WhatsApp
+ZIP
