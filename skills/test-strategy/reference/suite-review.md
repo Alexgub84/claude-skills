@@ -1,6 +1,6 @@
 # Reviewing an existing suite
 
-Last reviewed: 2026-12-07.
+Last reviewed: 2026-12-08.
 
 Read-only: nothing edited, nothing committed. Every command below was
 verified under both `zsh -c` and `bash -c` on a BSD userland (macOS `sed`
@@ -10,10 +10,12 @@ both, so do not "simplify" them back.
 
 ## 1. Counting, without lying
 
-Five ways a count goes wrong, each fixed below: a missing folder skipped in
+Six ways a count goes wrong, each fixed below: a missing folder skipped in
 silence, an error swallowed by `2>/dev/null`, a zero written when the
-pattern was wrong, a non-zero when it matched something else, and a repeat
-inside one file counted as two places.
+pattern was wrong, a non-zero when it matched something else, a repeat
+inside one file counted as two places, and a pattern that fits one
+project's spelling and no other. The last is the dangerous one, because it
+reports a clean zero rather than an error.
 
 ```sh
 # The folder list comes off the runner's configuration, never off this line,
@@ -75,18 +77,41 @@ done
 echo "captured from an account of this project: $(wc -l < /tmp/svc-captured.txt|tr -d ' ')"
 cat /tmp/svc-captured.txt
 
-# The orphan check accepts EVERY spelling a product file may carry and skips the
-# integration and end-to-end roots. (^|/) anchors them: a top-level e2e/ has no
-# leading slash, and unanchored the exclusion matches nothing.
+# The orphan check reads the REPOSITORY'S OWN naming convention first, then
+# falls back to same-stem. Use find, never a bare glob: zsh aborts the whole
+# script on a glob that matches nothing, which looks like the script crashing
+# rather than like a convention being absent.
+# Many projects generate a module's test from a template; if this one does, the
+# template names the file, and that name is the convention to honour.
+SCAFFOLD=$(find . -path ./node_modules -prune -o -name 'scaffold*' -print 2>&1 \
+  | xargs grep -lE 'moduleId \+ "\.test\.|\$\{moduleId\}\.test\.|\.test\.[a-z]+"\]' 2>&1 | head -1)
+echo "folder-named-test convention: ${SCAFFOLD:-none found, same-stem only}"
+# (^|/) anchors the exclusions: a top-level e2e/ has no leading slash, and
+# unanchored the exclusion matches nothing at all.
 grep -vE '(^|/)(test|tests|__tests__|e2e|integration)/|\.e2e\.' \
   /tmp/suite-tests.txt > /tmp/suite-unit.txt
-echo "unit test files: $(wc -l < /tmp/suite-unit.txt)"
+echo "unit test files: $(wc -l < /tmp/suite-unit.txt|tr -d ' ')"
+: > /tmp/suite-orphans.txt
 while IFS= read -r f; do
-  stem=${f%.*}; stem=${stem%.test}; stem=${stem%.spec}; stem=${stem%_test}; hit=no
-  for ext in ts tsx js jsx mjs cjs; do [ -f "$stem.$ext" ] && hit=yes && break; done   # <- this project's extensions
-  [ "$hit" = no ] && echo "orphan: $f"
-done < /tmp/suite-unit.txt > /tmp/suite-orphans.txt
-echo "orphan test files: $(wc -l < /tmp/suite-orphans.txt)"; head -40 /tmp/suite-orphans.txt
+  d=$(dirname "$f"); b=$(basename "$f"); fold=$(basename "$d")
+  stem=${b%.*}; stem=${stem%.test}; stem=${stem%.spec}; stem=${stem%_test}
+  hit=no
+  # Same stem beside it. The strip above already handled a double suffix, so
+  # auth.server.test.ts looks for auth.server.ts.
+  for ext in ts tsx js jsx mjs cjs; do [ -f "$d/$stem.$ext" ] && hit=yes && break; done  # <- this project's extensions
+  # A FOLDER-NAMED test is placed too, not a stray: the folder's own name
+  # appears in the test's stem AND the folder holds product files. That covers
+  # module/module.test.ts beside module/index.ts, a route folder, an instance
+  # folder — none of which is an orphan, however much the same-stem rule alone
+  # insists otherwise.
+  if [ "$hit" = no ] && [ -n "$fold" ] && case "$stem" in *"$fold"*) true;; *) false;; esac; then
+    [ -n "$(find "$d" -maxdepth 1 -type f \( -name '*.ts' -o -name '*.tsx' \) \
+        ! -name '*.test.*' ! -name '*.spec.*' -print -quit 2>&1)" ] && hit=yes
+  fi
+  [ "$hit" = no ] && echo "orphan: $f" >> /tmp/suite-orphans.txt
+done < /tmp/suite-unit.txt
+echo "orphan test files: $(wc -l < /tmp/suite-orphans.txt|tr -d ' ')"
+head -40 /tmp/suite-orphans.txt
 echo "ticket in a file name: $(grep -cE '[0-9]{3,}' /tmp/suite-tests.txt)"
 ```
 
@@ -138,19 +163,32 @@ against 11 in two earlier runs that nobody had read back.)
 
 ```sh
 # (1) Which product module does each test file exercise? Its relative imports,
-#     minus fixtures and helpers. A module imported by more than INFRA_AT test
-#     files is infrastructure; report the threshold beside the number.
+#     in BOTH quote styles AND through require(). A single-quote-only matcher
+#     returns 0 on a project that double-quotes every import, and says nothing
+#     went wrong — which is why this is written the long way.
 INFRA_AT=10
 while IFS= read -r f; do
   d=$(dirname "$f")
-  grep -ohE "from '\.[^']+'" "$f" | sed -E "s/from '//; s/'$//" | while IFS= read -r m; do
-    case "$m" in *.css|*.json|*test*|*fixture*|*mock*|*helper*) continue;; esac
-    printf '%s\t%s\n' "$d/$m" "$f"; done
+  grep -ohE "from +['\"]\.[^'\"]+['\"]|require\( *['\"]\.[^'\"]+['\"] *\)" "$f" \
+    | sed -E "s/.*['\"](\.[^'\"]+)['\"].*/\1/" | while IFS= read -r m; do
+      printf '%s\t%s\n' "$d/$m" "$f"
+    done
 #     BSD sed refuses ":a; s@@; ta" on one line, passing the line through and
 #     printing to stderr, so each label gets its own -e.
 done < /tmp/suite-tests.txt \
   | sed -E -e 's@/\./@/@g' -e ':a' -e 's@[^/]+/\.\./@@' -e 'ta' \
-  | sort -u > /tmp/ov-mod-test.txt
+  | sort -u > /tmp/ov-raw.txt
+echo "import edges: $(wc -l < /tmp/ov-raw.txt|tr -d ' ')"
+#     A TEST HELPER IS NOT A PRODUCT MODULE. Drop anything under a test root, or
+#     named helper, fixture, mock, stub, fake or kit, BEFORE counting how many
+#     test files share a module — otherwise one shared helper imported by forty
+#     specs reads as forty specs overlapping on one piece of product code.
+#     Two counts are printed, not one, so a collapse between them is visible.
+grep -vE "(^|/)(test|tests|__tests__|e2e|integration)/|helper|fixture|mock|stub|fake|(^|/)kit/|\.css$|\.json$" \
+  /tmp/ov-raw.txt > /tmp/ov-mod-test.txt
+echo "edges to product modules: $(wc -l < /tmp/ov-mod-test.txt|tr -d ' ')"
+#     A module imported by more than INFRA_AT test files is infrastructure;
+#     report the threshold beside the number, never silently.
 cut -f1 /tmp/ov-mod-test.txt | sort | uniq -c | awk -v t="$INFRA_AT" '$1>1 && $1<=t' > /tmp/ov-shared.txt
 echo "modules with 2 to $INFRA_AT test files: $(wc -l < /tmp/ov-shared.txt|tr -d ' '); pairs on one module: $(awk '{s+=$1*($1-1)/2} END{print s+0}' /tmp/ov-shared.txt); infrastructure excluded: $(cut -f1 /tmp/ov-mod-test.txt|sort|uniq -c|awk -v t="$INFRA_AT" '$1>t'|wc -l|tr -d ' ')"
 # (2) A specific assertion in more than one FILE. A scanner's assertion is a lint
@@ -169,18 +207,36 @@ echo "--- 3 samples each, by count, read them ---"; sort -rn /tmp/ov-shared.txt 
 head -3 /tmp/ov-dup.txt | cut -c1-100
 ```
 
-Read the three samples before writing either number down: a module every
-test imports is a helper, and a short assertion repeated everywhere is a
-convention, which is why the length floor and the scanner exclusion are in
-the command. (With `grep -h` and no exclusion one repository gave 2,871,
-whose three top samples were all template lines from 212 text-scanning
-files; per distinct file with the scanners excluded it is 457, and those
-samples are real duplicated coverage. Measured the same day, identical
-under both shells: 737 modules, 3,802 pairs, 457 repeated assertions, 661
-scanner files of 3,488 excluded on one repository; 68, 409, 89 and 39 of
-477 on the other. The module and pair counts had been 710 and 3,649 four
-hours earlier, on 94 fewer test files: a count is a measurement with a
-date on it.)
+Read the three samples before writing either number down. A module every
+test imports is a helper, a short assertion repeated everywhere is a
+convention, and **a matcher that fits only one quote style is a silent
+zero** — all three are why the length floor, the helper exclusion and the
+two-quote pattern are in the command rather than left to judgement.
+
+Three things that actually happened, each of which the command above now
+prevents:
+
+- With no scanner exclusion, one repository's repeated-assertion count came
+  back 2,871, and its three top samples were all template lines from 212
+  text-scanning files. Per distinct file with the scanners excluded it is
+  457, and those samples are real duplicated coverage.
+- On a project that double-quotes every import, the single-quote matcher
+  returned zero import edges. Nothing errored. The review nearly recorded
+  "no overlap" for a suite that had plenty.
+- On that same project three test helpers were being counted as product
+  modules, which inflated every shared-module figure until the helper
+  exclusion went in. Its orphan count fell from 46 to 8 once the
+  folder-named convention above was honoured — 38 files that were placed
+  correctly all along.
+
+Measured under both shells, identically, on three repositories: 1,141
+import edges and 390 to product modules, 62 modules with 2 to 10 test
+files and 278 pairs, 8 orphans on the first; 1,761 edges, 433, 44 modules,
+301 pairs, 36 orphans and 89 repeated assertions on the second; 737
+modules, 3,802 pairs and 457 repeated assertions on the third. That third
+figure read 710 modules and 3,649 pairs four hours earlier, on 94 fewer
+test files — **a count is a measurement with a date on it**, and a number
+quoted without one is already wrong.
 
 ## 4. The questions, each answered with its number and its count
 
@@ -191,13 +247,27 @@ date on it.)
    scoped to the end-to-end root, and matching a READ only: a connection
    closing or a transaction committing is not a read.
 
+   **Pick the gesture pattern for this product's shape before running
+   anything.** On a screen product the gesture is a click or a fill, and
+   the second read is the screen. On a message-driven product — a bot, a
+   webhook consumer, a queue worker — it is an inbound message or a send
+   call, and the second read is the outbound message or the next stored
+   state. Run the one that matches, and say in the report which was used.
+   (Why: a reviewer ran the screen-shaped pattern over a messaging product
+   with no screen anywhere in it and got zero, which reads as "no
+   end-to-end coverage" rather than as "wrong pattern".)
+
    ```sh
    # The end-to-end root, as THIS project names it.
    E2E=(); while IFS= read -r l; do E2E+=("$l"); done < <(grep -E '(^|/)e2e/' /tmp/suite-tests.txt)
    [ ${#E2E[@]} -gt 0 ] || echo "NO END-TO-END ROOT FOUND: fix the folder list"
+   # Choose ONE, by the product's shape. Screen product:
+   GESTURE='\.(click|fill|press|type|selectOption)\('
+   # Message-driven product (uncomment, and use this project's own names):
+   # GESTURE='(handleWebhook|onMessage|sendMessage|postMessage|inbound)\('
    : > /tmp/loop-upper.txt
-   for f in $(grep -lE '\.(click|fill|press|type|selectOption)\(' "${E2E[@]}"); do
-     g=$(grep -nE '\.(click|fill|press|type|selectOption)\(' "$f" | head -1 | cut -d: -f1)
+   for f in $(grep -lE "$GESTURE" "${E2E[@]}"); do
+     g=$(grep -nE "$GESTURE" "$f" | head -1 | cut -d: -f1)
      q=$(grep -nE 'SELECT |\bfind[A-Za-z]*\(|\bget[A-Za-z]*\(|request\.get\(' "$f" \
        | grep -viE 'DELETE FROM|INSERT INTO|UPDATE |COMMIT|ROLLBACK|BEGIN|\.end\(|\.close\(|^[0-9]+: *//' \
        | grep -E '\$[0-9]|\$\{' | tail -1 | cut -d: -f1)
@@ -208,9 +278,15 @@ date on it.)
      grep -nE 'SELECT ' "$f" | grep -E '\$[0-9]|\$\{' | head -1 | cut -c1-110; done
    ```
 
+   The read pattern above assumes raw SQL with bound parameters. On a
+   product whose reads go through an ORM or a client library the query
+   never looks like that, so **widen the read pattern to this project's own
+   query calls before trusting a zero** — the same mistake as the gesture,
+   one line further down.
+
    (Unscoped, this form printed 73 over all test files on one repository,
-   and 20 of its 30 end-to-end hits matched only `db.end()`. Scoped and
-   cleaned, 32 — of which 20 were confirmed loops by hand.)
+   and 20 of its 30 end-to-end hits matched only a connection being closed.
+   Scoped and cleaned, 32 — of which 20 were confirmed loops by hand.)
 
 2. **One question per rule in `SKILL.md` §1.2 to §1.4 and §2**, each
    answered with its count from §1's block: does an empty outcome write a
