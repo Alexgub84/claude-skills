@@ -17,7 +17,7 @@ description: >-
   WhatsApp Business Accounts once already verified — a separate,
   narrower procedure.
 metadata:
-  version: "2.1.0"
+  version: "2.3.0"
   last-walked: "2026-12-07"
 ---
 
@@ -597,6 +597,56 @@ that same Graph call periodically instead of waiting to be told; the gap
 between a status silently flipping to "needs more information" and
 someone actually noticing has cost real submissions a full review cycle.
 
+## When the review stalls
+
+A submission isn't late just because it feels slow. Compute the honest
+deadline at submission time — submission date + 14 business days (see
+"How long a submission actually takes," above) — and don't contact
+anyone before it passes. Before writing to either support surface below,
+re-check the Graph field (see "Which of the four states this account is
+in," above): `pending` means it's still Meta's turn;
+`pending_need_more_info` means it's yours, and no amount of escalating
+substitutes for actually answering the request behind "Learn more."
+
+Once the deadline has genuinely passed, two surfaces exist and they are
+not equally useful. A case form exists on the same console; in every
+case observed it is answered and closed by an automated agent within
+minutes and cannot be reopened afterward — worth filing once, for the
+written record of a case number and a timestamp, but expect nothing
+further from it. The business account also carries an AI assistant,
+separate from the case form, that can look up account-specific facts and
+— unlike the case form — can attempt to transfer the conversation to a
+human specialist. That second surface is the one worth working, and the
+case number from the first is worth having ready to give it.
+
+Ask the assistant one question at a time — a message carrying several
+questions gets one canned paragraph back and every question past the
+first goes unanswered, while the same questions asked one at a time each
+get a real answer, even when that answer is a refusal. When asking for
+the transfer, open a fresh chat rather than replying inside an old
+thread, keep the opening message to one short, plain sentence asking for
+a specialist, and save the case history and the dates for a second
+message once a handoff is actually accepted. A reply that the queue is
+at capacity is a capacity state, not a refusal — wait, try a different
+hour, and ask again in a fresh chat; log each attempt and its exact
+wording, since the pattern of when the queue has room only becomes
+visible across several tries. Treat any account-specific fact the
+assistant states — a case number, a document requirement — as a lead to
+verify, not a fact to act on; it has stated invented case numbers and
+requirements that contradicted the account's own rejection dialog with
+equal confidence. Exact message wording, how to verify a case number
+before repeating it, and a worked example of the whole exchange are in
+`reference/support-escalation.md`.
+
+Never put any of the following into a message to either surface: a
+threat to leave the platform or go public, a demand phrased as an
+ultimatum, or a resubmission of the same verification while a review is
+already in progress — none of the three has produced anything but the
+same canned reply, and resubmitting while one is pending risks a
+mismatch against what's already under review. A password, a one-time
+code, a PIN, or a payment detail never goes into either surface's chat
+box either — the same rule as the wizard itself.
+
 ## 2. Bringing up the Cloud API (works before verification lands too)
 
 Every step below works on an unverified portfolio — verification only
@@ -750,6 +800,13 @@ required, just that usage and quality history.
   Meta's direct-support cases are answered and closed by a bot, never a
   person, and Meta's own paid support subscription isn't available in
   every country.
+- 2026-12-08: v2.3.0. Added "When the review stalls" — what counts as a
+  stalled submission, the two support surfaces and why the AI business
+  assistant (not the case form) is the one worth working, one question
+  per message, how to ask for a specialist transfer and read a capacity
+  reply, and how to check a case number the assistant states before
+  repeating it anywhere. Templates and a worked example moved to the new
+  `reference/support-escalation.md`.
 
 ---
 Source: generalized from a private, account-specific runbook, as of
