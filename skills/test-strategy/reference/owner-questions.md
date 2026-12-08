@@ -1,6 +1,6 @@
 # The per-service findings, and the questions that come with them
 
-Last reviewed: 2026-12-07.
+Last reviewed: 2026-12-08.
 
 `SKILL.md` §1.3 holds the five-step procedure and §6 the policy. There is
 no default list of services and no default answer: the list comes from the
@@ -40,17 +40,12 @@ tests drive it, it reaches a test account of the provider's own and nothing
 else, because a real customer's details and a live account are never test
 targets.
 
-> **`<service>`, where a test environment exists and the credentials are
-> already held.** `<Provider>` has a test `<sandbox / API / tenant>` and
-> the credentials are already in `<where>`. May the tests use it, so the
-> real `<charge / message / write>` path is driven?
+> **`<service>`, where a test environment exists.** `<Provider>` has a test
+> `<sandbox / API / tenant>`; the credentials are `<already in <where> /
+> not opened yet, one request to them>`. May the tests use it, so the real
+> `<charge / message / write>` path is driven?
 > *use it* / *simulate* (we never see their real answer) / *skip*.
-
-> **`<service>`, where one exists and nobody has opened it.** `<Provider>`
-> does offer a test `<sandbox / API>` — their page: `<address>` — and we do
-> not have one. Opening it is one request to them, and then the tests drive
-> the real path. *open it* / *simulate for now* / *skip*. Everything else
-> gets prepared meanwhile either way.
+> Everything else gets prepared meanwhile either way.
 
 > **`<service>`, where none exists.** `<Provider>` has no test environment
 > we could find; we looked at `<where>`. The tests can only imitate it from

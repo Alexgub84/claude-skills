@@ -17,8 +17,8 @@ description: >-
   for a project's first test from nothing, not for load or security
   testing, not for judging a model's answers.
 metadata:
-  version: "1.0.0"
-  last-walked: "2026-12-07"
+  version: "1.1.0"
+  last-walked: "2026-12-08"
 ---
 
 # test-strategy
@@ -53,7 +53,7 @@ right the finding is. Checked before sending: if the first line is not the
 mode line, do not patch it in further down — move it to the top.
 
 Derived from a private working skill. Last walked through the real
-procedure on production codebases on 2026-12-07. Languages, runners and
+procedure on production codebases on 2026-12-08. Languages, runners and
 database tools change; this file does not promise to keep up. If a step no
 longer matches what you see, open an issue:
 https://github.com/Alexgub84/claude-skills/issues
@@ -89,9 +89,18 @@ Measured, not claimed:
   wired to no automatic run at all. It did not win the merge call. It
   changed what a session noticed, not what it handed over.
 
+- Since 1.0.0 it has been run over a third codebase, a message-driven
+  product with no screen at all, and most of what 1.1.0 changes comes from
+  that run: the screen-shaped patterns it carried returned confident zeros
+  there rather than errors, which is the worst way for a review tool to be
+  wrong.
+
 So: use it to decide and to review. Do not expect it to make the tests
 themselves better on a codebase that already has these habits written
-down.
+down. And read every zero it produces twice — the commands in
+`reference/suite-review.md` now read each count back against a control
+line precisely because a zero is the failure mode that looks like a
+finding.
 
 ## Who this is for
 
@@ -135,6 +144,18 @@ needs both halves. A step whose proof row cannot be queried is
 *unverifiable*, not passed. And a count of loops read off file positions —
 a gesture on line 20, a query on line 90 — is an upper bound, never the
 figure: a read in a setup block is planting, not proof.
+
+**A product with no screen has the same loop, spelled differently.** Decide
+which shape this product is before looking for a single gesture, because
+the wrong shape returns a confident zero. On a screen product the gesture
+is a click, a fill or a key press, and the second read is the screen. On a
+**message-driven** product — a chat bot, a webhook consumer, a queue worker
+— the gesture is an inbound message or webhook arriving, and the second
+read is the outbound message it sent or the next state it stored. The three
+legs do not change; only the names do. (Why: a reviewer ran the
+screen-shaped pattern over a messaging bot with no screen anywhere in it,
+got zero, and nearly reported the suite as having no end-to-end coverage at
+all when it had plenty.)
 
 Why this one: a list on screen went on showing stale data for minutes at a
 time in production, while its test asserted that a counter had incremented
@@ -335,7 +356,10 @@ Then rank:
   usage", and ranked by what no undo recovers — anything that leaves the
   product (a charge, an outbound message, a write into somebody else's
   system) first, then a delete or a merge, then an ordinary edit, then a
-  read-only screen last.
+  read-only screen last. On a product with no screens, count its inbound
+  entry points instead — webhook handlers, message handlers, scheduled
+  jobs — or the sweep finds nothing and reports a product with no
+  behaviour.
 
 (Why: on one project the single busiest action in the whole product had no
 scenario at all, while 3 of 12 end-to-end slots sat on flows almost nobody
@@ -373,7 +397,7 @@ the pattern must hit, a non-zero against three real hits that you read.
 The counting block, the overlap measure, the service sweeps and the
 questions are in `reference/suite-review.md`.
 
-Four traps that have each produced a wrong number:
+Five traps that have each produced a wrong number:
 
 - A pager inside the pipeline that produces a count: `head` closes the
   pipe, the shell kills the loop, and the count becomes the pager's limit
@@ -386,6 +410,12 @@ Four traps that have each produced a wrong number:
   end-to-end root.
 - A count whose label is wrong: "captured payloads: 205" where every one
   of the 205 was the word "recorded" appearing in a test's title.
+- A pattern that fits one project's spelling and no other. A matcher for
+  imports written only for single quotes returns 0 on a project that
+  double-quotes every import, and 0 reads as "no overlap" rather than as
+  "the matcher is broken". Every pattern in `reference/suite-review.md`
+  that could do this now accepts both quote styles, and every count is read
+  back against a control line that must match.
 
 **A rule this repository has already refused, in writing, with a reason,
 is contested and not broken.** Record it, quote the reason with its date
@@ -416,6 +446,20 @@ than silently scoring around it.
 
 ## Changelog
 
+- 1.1.0 (2026-12-08) — correctness fixes from a third codebase, a
+  message-driven product with no screen. §1.1 now says how the loop is
+  spelled on a product with no screen, because the screen-shaped pattern
+  returned a confident zero there. The import matcher in
+  `reference/suite-review.md` accepts both quote styles and `require()`,
+  and drops test helpers before counting a module as shared, after a
+  single-quote-only matcher reported no overlap at all on a project that
+  double-quotes every import. The orphan check now reads a repository's own
+  folder-named test convention instead of calling every such file a stray.
+  The end-to-end loop proxy carries a second gesture pattern for
+  message-driven products. `reference/scenario-sources.md` gains the
+  procedure for opening a read-only production door, and the code sweep
+  counts inbound handlers as well as screens. Every reason line in the file
+  is now a story a reader can follow without access to anything private.
 - 1.0.0 (2026-12-07) — first public release. Four rules with a bug behind
   each, the bloat rules, the overlap check, the fixture-shape rule, the
   scenario derivation, the per-service owner questions, and the suite

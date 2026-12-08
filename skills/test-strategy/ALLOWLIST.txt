@@ -271,3 +271,45 @@ SRC_EXT
 SRC
 EXT
 EXT[@]}"
+
+# --- Added for 1.1.0 (2026-12-08). Invented example filenames and paths from
+# --- the orphan rule's worked explanation and the new scratch file, a sed
+# --- fragment and a find prune path the checker reads as paths, measured
+# --- counts from three suite reviews (import edges, product-module edges,
+# --- shared modules, pairs, orphans before and after the folder-named rule),
+# --- and words this file capitalises inside a shouted rule or a shell
+# --- variable name. None is a client, an account, a person, a real host or a
+# --- private path.
+auth.server.test.ts
+module/index.ts
+module/module.test.ts
+./node
+/tmp/ov-raw.txt
+s/
+AND
+BOTH
+Drop
+Either
+FOLDER-NAMED
+GESTURE
+HELPER
+IS
+MODULE
+NO
+NOT
+ORM
+PRODUCT
+REPOSITORY'S
+SCAFFOLD
+Since
+SQL
+38
+44
+46
+62
+141
+278
+301
+390
+433
+761

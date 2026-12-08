@@ -1,6 +1,6 @@
 # Where scenarios come from
 
-Last reviewed: 2026-12-07.
+Last reviewed: 2026-12-08.
 
 Three steps: find out whether the product records what people do, then
 derive from usage if it does and from code if it does not. Every sweep
@@ -34,6 +34,26 @@ gets skipped:
   checkout, a production door that needs opening, a third-party store whose
   token nobody holds. Say which, say what would make it reachable, use step
   3 meanwhile, and never write this up as "nothing recorded".
+
+  **Opening that door, when the product owner wants it opened.** There are
+  two honest routes and no third. Either the owner hands over a
+  **read-only** connection string, or they link the session to the hosting
+  platform's own command line, which prints the address from the
+  environment it already holds — `railway link` then `railway variables`,
+  `fly ssh console`, `render psql`, and the equivalent on whatever platform
+  this is. Once it is open the session runs only step 2's named counting
+  queries, writes nothing, and records the date beside every count.
+
+  **Nothing is taken from a command line that happens to be signed in.** A
+  production credential entering a session is the owner's decision, not a
+  convenience the session helps itself to because the tool was already
+  logged in. With no credential handed over, the answer is exactly
+  "exists, not reachable, owner asked on `<YYYY-MM-DD>`", and the scenario
+  set is marked derived from code. (Why: on one review the platform's
+  command line was signed in and a single command would have printed the
+  production address. The session left it shut, said so in the report, and
+  ranked from code instead — which cost one ranking pass and kept the
+  decision where it belonged.)
 - **Nothing recorded.** No row says which person did what and when: give
   the count that proves it, and use step 3.
 
@@ -78,7 +98,9 @@ reorders it.
 
 Three counts, adapted to whatever the project is built on — the patterns
 below cover the common web and app frameworks; add your own rather than
-reporting a zero the patterns caused.
+reporting a zero the patterns caused. A product with no screens at all
+reports zero screens correctly and must still report its entry points, or
+the sweep describes a product with no behaviour.
 
 ```sh
 FOLDERS=()
@@ -90,8 +112,10 @@ done
 SCREEN_PAT=( -name 'page.*' )          # <- edit: this project's screen files
 find "${FOLDERS[@]}" -type f \( "${SCREEN_PAT[@]}" \) | sort | wc -l
 # Writes a person can trigger: a handler, an action, a controller method —
-# again, this framework's own spelling.
-WRITE_PAT='export (async function|const) (POST|PUT|PATCH|DELETE)'   # <- edit
+# again, this framework's own spelling. On a product with NO screens the
+# line above counts nothing, and this one is the whole inventory: inbound
+# handlers, message handlers and scheduled jobs are its entry points.
+WRITE_PAT='export (async function|const) (POST|PUT|PATCH|DELETE)|handleWebhook|onMessage|cron'   # <- edit
 grep -rlE "$WRITE_PAT" "${FOLDERS[@]}" | wc -l
 # Writes to the store, whatever the client is called.
 grep -rlE 'insert\(|update\(|delete\(|\.create\(|\.upsert\(|INSERT INTO|UPDATE ' "${FOLDERS[@]}" | wc -l
