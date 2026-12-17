@@ -1,6 +1,6 @@
 # claude-skills
 
-Four Claude Code skills, published by [Hand in Hand AI](https://handinhandai.com):
+Five Claude Code skills, published by [Hand in Hand AI](https://handinhandai.com):
 
 - **store-publishing** — getting an app into Google Play and the Apple App
   Store, first submission and every repeat release after that.
@@ -11,8 +11,12 @@ Four Claude Code skills, published by [Hand in Hand AI](https://handinhandai.com
 - **test-strategy** — deciding which tests a change needs and at which layer
   before any of them is written, and reviewing a suite that already has far
   too many.
+- **self-hosted-llm-setup** — running an open-source language model on a
+  GPU rented by the hour, from sizing the model file against a card through
+  the smoke test, the quality test, the load test, and hibernating the
+  machine between sessions.
 
-All four are rewrites of real, working procedures, generalized so they
+All five are rewrites of real, working procedures, generalized so they
 carry no client name, account, product, or machine-specific path. Each
 `SKILL.md` opens with the date it was last walked against the real
 console (or codebase) and a note that consoles and codebases change — if a
@@ -30,6 +34,7 @@ downloadable ZIP, built by this repo's own release workflow from the
 - [meta-whatsapp-cloud-api.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/meta-whatsapp-cloud-api.zip)
 - [test-an-ai-built-app.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/test-an-ai-built-app.zip)
 - [test-strategy.zip](https://github.com/Alexgub84/claude-skills/releases/latest/download/test-strategy.zip)
+- [self-hosted-llm-setup.zip](https://github.com/Alexgub84/claude-skills/releases/download/v2.5.0/self-hosted-llm-setup.zip)
 
 The downloaded file uploads as is in Claude's **Customize → Skills → Upload a
 skill**. An installed copy does not update itself — it stays exactly as it
@@ -136,8 +141,20 @@ Then install either or both skills from the marketplace it adds.
   nothing that a paired blind test could measure, and on a project built by
   someone who is not a developer it named, in three of five paired jobs, a
   hole the other session never mentioned.
+- `skills/self-hosted-llm-setup/SKILL.md` — detects whether a rented
+  machine already exists before doing anything, then: size the model file
+  against a card's memory before renting, create the machine behind a
+  private network with no public model port, start the serving layer
+  behind an API key, run the four-check smoke test, a fixed quality test
+  against a pinned judge model, and a load test at increasing concurrency,
+  then hibernate the machine between sessions so the GPU stops being
+  billed instead of staying reserved under a plain "stop." Needs no
+  browser or Claude Code specifically — a shell that can reach the rented
+  machine is enough; without one it narrates each step for a human to run.
+  Last walked 2026-12-17; if a step no longer matches what you see,
+  [open an issue](https://github.com/Alexgub84/claude-skills/issues).
 
-All four skills are valid against the open [Agent Skills
+All five skills are valid against the open [Agent Skills
 specification](https://agentskills.io/specification) (read live on
 2026-11-10). The version and the date each skill was last walked against
 the real console live in that spec's optional `metadata` field — a map of

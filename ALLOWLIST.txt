@@ -233,6 +233,13 @@ What's
 WhatsApp
 ZIP
 
+# --- README.md (added 2026-12-17 with skills/self-hosted-llm-setup): the
+# --- new skill's pinned v2.5.0 release-asset URL (named, not "latest",
+# --- because the tag that makes it live hasn't been cut yet) and its own
+# --- SKILL.md path as cross-referenced in prose.
+https://github.com/Alexgub84/claude-skills/releases/download/v2.5.0/self-hosted-llm-setup.zip
+skills/self-hosted-llm-setup/SKILL.md
+
 # --- metrics/ (added 2026-12-07): the traffic-sample record. Only field
 # --- names, ISO dates and plain integers from the GitHub traffic API; no
 # --- client, account, person or private path.
