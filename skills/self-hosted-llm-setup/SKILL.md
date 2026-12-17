@@ -21,6 +21,15 @@ metadata:
 
 # self-hosted-llm-setup
 
+Derived from a private working skill. Last walked through the real setup on
+a rented GPU machine on 2026-12-17. Systems change; this file does not
+promise to keep up. If a step no longer matches what you see, open an
+issue: https://github.com/Alexgub84/claude-skills/issues
+
+Providers, cards and serving-layer flags change especially often; read the
+provider's own current console and the installed image's own `--help`
+rather than trusting a detail below blind.
+
 Before anything else, every reply that starts a session, and every reply to
 a user who jumps straight to a step, begins with one line:
 
@@ -39,12 +48,6 @@ tool that was unavailable or denied, no restatement of the question. If the
 first thing you have to report is an obstacle (no shell is attached, a tool
 is missing, a command needs approval), that obstacle *is* the mode: mode
 line first, obstacle second.
-
-Derived from a private working skill. Last walked through the real setup on
-a rented GPU machine on 2026-12-17. Providers, cards and serving-layer
-flags change; this file does not promise to keep up. If a step no longer
-matches what you see, open an issue:
-https://github.com/Alexgub84/claude-skills/issues
 
 ## The human does these, and nothing else
 
@@ -113,7 +116,9 @@ never given one afterward. Generate one API key for the rental service and,
 if the model file is gated, one read token for wherever it is hosted. Store
 every secret in your own machine's own credential store, never in a
 plain-text file, and never type one anywhere a terminal log could capture
-it.
+it. Done when: the rental service's own console lists the named SSH key and
+shows a loaded balance, and the model host's console shows the read token as
+active.
 
 ### Step 2 — Size the model against the card
 
