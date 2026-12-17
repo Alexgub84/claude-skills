@@ -1,0 +1,80 @@
+# ALLOWLIST for skills/self-hosted-llm-setup
+#
+# Deny by default: every proper noun, host, URL, number, path, email and
+# money word in this skill must appear below, or the scrub fails. Built
+# from scratch for 1.0.0 (2026-12-17) by running scrub-check.sh against the
+# actual text and allowlisting exactly what it flagged. Nothing below names
+# a provider, a client, a product, a machine, a Mac, or a Keychain command:
+# this skill's whole subject is a generic rent-a-GPU procedure, written
+# fresh from a neutral source account, with the private skill's own
+# provider name, repo paths and machine figures left out entirely.
+
+# --- The one public URL the provenance line requires (this repository is
+# --- public by design).
+https://github.com/Alexgub84/claude-skills/issues
+
+# --- Technology acronyms and product/tool names this skill's subject
+# --- cannot be described without: the hardware it runs on, the two serving
+# --- layers it compares (neither a provider, both open-source projects
+# --- named only to explain a measured behavioural difference), and the
+# --- two example hosted-API providers named once in the frontmatter's "do
+# --- NOT use for" line to mark the boundary of this skill's own scope.
+GPU
+GPU's
+LLM
+VPN
+HTTP
+Ollama
+OpenAI
+Gemini
+
+# --- Sentence-start and heading words whose lower-case form never appears
+# --- elsewhere in this short file, or that follow a heading's em dash
+# --- rather than a period (the scrub's sentence-start rule only looks for
+# --- a period, question mark, colon, or line start, not a dash) — all
+# --- ordinary English, none a name.
+Detects
+Trigger
+NOT
+Literally
+Setup
+Derived
+Everything
+Detect
+Step
+Decisions
+Accounts
+Generate
+Size
+Compute
+Create
+Join
+Start
+Put
+First
+The
+English
+Hibernate
+Pipe
+Give
+
+# --- A literal provider-state pair this skill deliberately does not treat
+# --- as a single fixed verb (providers name the cheap state differently),
+# --- read by the scanner as a path because of the slash.
+hibernate/suspend
+
+# --- Generic numbers that are not a price, a rate, or anything that
+# --- identifies anyone: an HTTP status code, two step numbers that fall
+# --- outside the scanner's own list-start exemption because they follow a
+# --- heading's em dash rather than opening the line, and one real,
+# --- illustrative memory-arithmetic example (two models' combined and
+# --- individual GB footprint against a card's usable memory) restored by
+# --- ruling 13 — a generic capacity fact, not a client or machine figure.
+401
+10
+11
+46
+98
+47
+27
+GB
