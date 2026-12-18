@@ -268,3 +268,15 @@ assumed.
   (scoped to your current IP, the same rule Step 4's SSH access already
   follows) to reach the machine directly and diagnose or restart the VPN
   client, rather than treating a slow-to-join node as a dead one.
+- **A tool-call parser can swallow a plain-text answer.** Starting the
+  server with a tool-call parser enabled (so the model can call tools)
+  does not only affect calls that actually use tools: some ordinary,
+  no-tool questions came back with `message.content` set to `null`
+  instead of the plain-text answer, on the same server, in the same run,
+  while the rest of the answers worked normally — one real run saw this on
+  4 of 15 otherwise-ordinary questions. A client that reads the content
+  field without a null check silently loses the answer and can mistake it
+  for an empty response rather than a failed call. Run without the
+  tool-call parser unless the product actually calls tools; when it does,
+  treat a null `content` as a failed call to retry, never as a genuine
+  empty answer.

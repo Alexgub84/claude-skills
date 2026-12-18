@@ -77,9 +77,13 @@ hibernate/restore
 # --- individual GB footprint against a card's usable memory) restored by
 # --- ruling 13 — a generic capacity fact, not a client or machine figure.
 # --- 400 added for 1.1.0 (2026-12-18): a second HTTP status code, the
-# --- generic "request refused, context too long" response.
+# --- generic "request refused, context too long" response. 15 added same
+# --- day: a generic illustrative count (questions in one real run) for
+# --- the tool-call-parser null-content lesson, not a client or machine
+# --- figure.
 401
 400
+15
 10
 11
 46
