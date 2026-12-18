@@ -15,14 +15,14 @@ description: >-
   Anthropic, Gemini) — that is ordinary provider integration, not a
   self-hosted deployment.
 metadata:
-  version: "1.0.0"
-  last-walked: "2026-12-17"
+  version: "1.1.0"
+  last-walked: "2026-12-18"
 ---
 
 # self-hosted-llm-setup
 
 Derived from a private working skill. Last walked through the real setup on
-a rented GPU machine on 2026-12-17. Systems change; this file does not
+a rented GPU machine on 2026-12-18. Systems change; this file does not
 promise to keep up. If a step no longer matches what you see, open an
 issue: https://github.com/Alexgub84/claude-skills/issues
 
@@ -237,3 +237,46 @@ assumed.
   fallback path, on a card whose architecture doesn't support that format
   natively — check the card's architecture against the model's precision
   needs before picking one, not only its memory size.
+- **A context ceiling set at server start is a hard wall, not a soft one.**
+  A document whose token count exceeds the serving layer's configured
+  maximum is refused outright (HTTP 400) at every concurrency level, not
+  summarized or truncated. Test against your longest real document before
+  calling the setup proven, not only against short prompts — a suite that
+  only ever sent short text can look fully green while the one long
+  document anyone will actually paste in fails every time.
+- **Hibernation can drop more than the model weights.** On at least one
+  provider, a hibernate/restore cycle does not persist everything on the
+  machine's own disk — only what the provider specifically keeps. A second,
+  heavier workload installed outside that persisted area (an image-
+  generation pipeline, its Python virtual environment, and its checkpoint
+  files, in one case) had to be reinstalled and re-downloaded from scratch
+  after every single wake, adding several minutes to each session before
+  any real work could start. Confirm exactly what your provider's
+  hibernate state keeps before relying on anything surviving it, and script
+  the reinstall so it is one command, not manual labour, every time.
+- **A dependency install can silently un-pin a package you just pinned.**
+  Installing the rest of a requirements file after pinning one package (a
+  deep-learning runtime, in one case) can upgrade that package again as a
+  side effect of resolving some other dependency's own requirement —
+  breaking an import that worked a minute earlier, with no error at
+  install time. Reinstall the pinned package (and anything built directly
+  against its exact version) last, as its own explicit step, after the
+  bulk install finishes.
+- **A mesh VPN node can stay offline past a reasonable wait.** If the
+  machine does not appear on the private network within a few minutes of
+  boot, don't wait indefinitely — fall back to the provider's own address
+  (scoped to your current IP, the same rule Step 4's SSH access already
+  follows) to reach the machine directly and diagnose or restart the VPN
+  client, rather than treating a slow-to-join node as a dead one.
+- **A tool-call parser can swallow a plain-text answer.** Starting the
+  server with a tool-call parser enabled (so the model can call tools)
+  does not only affect calls that actually use tools: some ordinary,
+  no-tool questions came back with `message.content` set to `null`
+  instead of the plain-text answer, on the same server, in the same run,
+  while the rest of the answers worked normally — one real run saw this on
+  4 of 15 otherwise-ordinary questions. A client that reads the content
+  field without a null check silently loses the answer and can mistake it
+  for an empty response rather than a failed call. Run without the
+  tool-call parser unless the product actually calls tools; when it does,
+  treat a null `content` as a failed call to retry, never as a genuine
+  empty answer.
